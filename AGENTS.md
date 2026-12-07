@@ -254,6 +254,7 @@ harness 键（闭合登记；新值 = 本表加一行 + PR）：
 | `ClaudeCode` | Claude Code |
 | `ZCode` | ZCode（GLM） |
 | `Pi` | Pi |
+| `Codex` | Codex（OpenAI） |
 
 model 键（= 官方 API id 的 kebab-case 小写；快照后缀照抄，不自行附加日期——commit date 已在提交里）：
 
@@ -263,6 +264,8 @@ model 键（= 官方 API id 的 kebab-case 小写；快照后缀照抄，不自�
 | `glm-5.3` | GLM-5.3 |
 | `glm-5.3-flash` | GLM-5.3-Flash |
 | `glm-5.4` | GLM-5.4 |
+| `gpt-6.2-sol` | GPT-6.2-Sol |
+| `gpt-6.2-astra` | GPT-6.2-Astra |
 
 ### commit 级评审署名（`Reviewed-by`，opt-in）
 
