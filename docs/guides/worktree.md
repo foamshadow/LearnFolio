@@ -11,7 +11,7 @@ related: [ADR-0003, ADR-0007]
 
 ## 讲给谁 / 前置知识
 
-给需要在**同一台机器上同时推进多个任务**的人与 agent——典型场景：agent A 在工作树里修 bug，你同时在工作树 B 里起草文档，谁也不挡谁。前置：读过 git-workflow.md 的"地基概念二"（分支 = 可移动指针），会 `git switch` / `git commit`；规范本体在 AGENTS「多工作树（worktree）」节，本篇讲怎么用、为什么、坑在哪，不新增规则。
+给需要在**同一台机器上同时推进多个任务**的人与 agent——典型场景：agent A 在工作树里修 bug，你同时在工作树 B 里起草文档，谁也不挡谁。前置：读过 git-workflow.md 的"地基概念二"（分支 = 可移动指针），会 `git switch` / `git commit`；规范本体在项目 skill `worktree`（`.agents/skills/worktree/SKILL.md`，2026-12-07 随 docs/proposals/agents-info-layering.md 自 AGENTS「多工作树（worktree）」节迁入；硬约束与授权边界留 AGENTS「流程规程索引 · 多工作树」），本篇讲怎么用、为什么、坑在哪，不新增规则。
 
 ## 为什么需要工作树
 
@@ -137,4 +137,4 @@ git worktree unlock .worktrees/guides-first-batch
 
 ## 延伸
 
-AGENTS「多工作树（worktree）」节（规范本体）、git-workflow.md（分支模型与任务流程——本篇的前提）、ADR-0003（工作树没有改变它定的任何规则）、ADR-0007（授权按工作树各自申请的出处）、ci-gate.md（push 出去之后发生什么）。
+项目 skill `worktree`（规范本体，原 AGENTS「多工作树（worktree）」节；硬约束见 AGENTS「流程规程索引 · 多工作树」）、git-workflow.md（分支模型与任务流程——本篇的前提）、ADR-0003（工作树没有改变它定的任何规则）、ADR-0007（授权按工作树各自申请的出处）、ci-gate.md（push 出去之后发生什么）。

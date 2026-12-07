@@ -11,9 +11,9 @@ related: [ADR-0004, ADR-0005, ADR-0007, ADR-0009, ADR-0010, ADR-0011, ADR-0012, 
 
 ## 讲给谁 / 前置知识
 
-给作者与评审者两类读者：**作者**（人类或 agent，要知道怎么请求评审、怎么修正、什么时候算通过），以及**评审者**（要知道跑什么清单、怎么发状态、通过后怎么合并）。前置：读过 `git-workflow.md`（分支、PR、squash 已在那篇讲过），知道 `AGENTS.md` 提交纪律与 ADR-0007 的授权模型。
+给作者与评审者两类读者：**作者**（人类或 agent，要知道怎么请求评审、怎么修正、什么时候算通过），以及**评审者**（要知道跑什么清单、怎么发状态、通过后怎么合并）。前置：读过 `git-workflow.md`（分支、PR、squash 已在那篇讲过），知道 `AGENTS.md` 强制停点表与 ADR-0007 的授权模型。
 
-本文解释 `AGENTS.md`「评审协议」子节；规则冲突时以 AGENTS 为准。它是教学层，不是新规则。
+本文解释项目 skill `review-protocol`（`.agents/skills/review-protocol/SKILL.md`）所载的评审协议与 commit 级评审署名——它们原是 `AGENTS.md`「评审协议」「commit 级评审署名」两个子节，2026-12-07 随 docs/proposals/agents-info-layering.md 迁入 skill；停点与 trailer 词表仍在 `AGENTS.md`（「强制停点表」「提交词表」）。规则冲突时，停点与词表以 AGENTS 为准，操作细节以 skill 为准。它是教学层，不是新规则。
 
 ## 核心图景
 
@@ -188,7 +188,7 @@ Reviewer: <harness>:<model>
 
 ## 延伸
 
-- 规则原文：`AGENTS.md`「评审协议」+「commit 级评审署名」子节；`docs/guides/git-workflow.md` 第 4 步。
+- 规则原文：项目 skill `review-protocol`（评审协议 + commit 级评审署名，原 `AGENTS.md` 两个子节，2026-12-07 迁入）；停点见 `AGENTS.md`「强制停点表」，键表见「提交词表」；`docs/guides/git-workflow.md` 第 4 步。
 - 修复与撤回：快照合并、P2a/P2b、撤回窗口的操作面真源 = `AGENTS.md`「分支与版本」+ ADR-0012（远端重写对齐），完整路径讲解见 `guides/merge.md`；`proposals/merge-integrity.md` 已毕业存档（adopted，设计论证与开放问题档案）。
 - CI 门禁：`docs/guides/ci-gate.md`（pr-meta/C6 的位置与结果矩阵）。
 - 来源：ADR-0004（署名）、ADR-0005（squash）、ADR-0007（授权）、ADR-0009（CI 门禁）、ADR-0010（历史修复与 docs 分支）、ADR-0011（评审署名与 pr-meta 边界）。

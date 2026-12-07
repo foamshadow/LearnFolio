@@ -182,7 +182,7 @@ RS-2 / RS-3 全程 active；窗口只暂停 PR 与 `ci-ok`，不暂停 force / d
 
 已落地、可直接依赖的：
 
-- 评审协议（PASS / target / body-sha256 / PASS 后冻结）——#28 毕业，真源 AGENTS「评审协议」+ `review.md`；
+- 评审协议（PASS / target / body-sha256 / PASS 后冻结）——#28 毕业，真源项目 skill `review-protocol`（原 AGENTS「评审协议」子节，2026-12-07 迁入）+ `review.md`；
 - `pr-meta`（C6）PR 描述校验——#27，`ci-gate.md` 有它在门禁里的位置；
 - message-only rewrite 的边界——ADR-0010（accepted）；docs 单提交约束已撤销（ADR-0005 deprecated）；
 - 评审署名双轨（评论层 `Reviewer` / commit 层 `Reviewed-by`）——ADR-0011；
@@ -216,7 +216,7 @@ proposal 的 pilot 毕业门槛：merge.sh 已落地；至少 3 个 PR（docs �
 
 ## 延伸
 
-- 规则原文：`AGENTS.md`「分支与版本」（合并与同步、三层历史读法、破坏性操作）、「评审协议」、「commit 级评审署名」。
+- 规则原文：`AGENTS.md`「分支与版本」（合并与同步、三层历史读法）与「强制停点表」（破坏性操作等停点）；评审协议与 commit 级评审署名见项目 skill `review-protocol`（2026-12-07 自 AGENTS 迁入）。
 - 教学层：`review.md`（PASS 与快照的评审侧）、`git-workflow.md`（分支与 PR 方向）、`ci-gate.md`（ci-ok / attribution / pr-meta 的门禁位置）。
 - 设计论证与开放问题真源：`proposals/merge-integrity.md`（Q1–Q5 已全部结案；本指南"现状速览"的对账依据）。
 - 过程记录：`journal/2026/2026-11-16-foamshadow-pr22-metadata-incident.md`（事故与 force reset 决策）、`2026-11-17-foamshadow-a5-pr-meta-matrix-drift.md`（C6 边界）、`2026-11-18-foamshadow-ruleset-migration.md`（本次迁移与 quirk 清单）。
