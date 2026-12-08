@@ -5,12 +5,12 @@ date: 2026-11-16
 status: adopted
 tags: [se-arch, tool-git, tool-ci]
 related: [ADR-0004, ADR-0005, ADR-0007, ADR-0009, ADR-0010, ADR-0011, ADR-0012, SPEC-0001]
-adopted-as: "AGENTS「分支与版本」合并与同步子节（含「远端重写对齐」，ADR-0012）+ docs/guides/merge.md + scripts/merge.sh、scripts/retract.sh（task merge / task retract）+ rulesets RS-1/2/3"
+adopted-as: "AGENTS「分支与版本」合并与同步子节（2026-12-08 次批迁项目 skill `branch-sync` / `remote-rewrite-alignment`；合入策略与 merge message 词表仍留 AGENTS；含「远端重写对齐」，ADR-0012）+ docs/guides/merge.md + scripts/merge.sh、scripts/retract.sh（task merge / task retract）+ rulesets RS-1/2/3"
 ---
 
 # 合并完整性与历史修复
 
-> 已毕业（2026-11-19）：规则真源 = `AGENTS.md`「分支与版本」合并与同步子节（含「远端重写对齐」，ADR-0012）；教学与操作 = `docs/guides/merge.md`；实现 = `scripts/merge.sh`、`scripts/retract.sh`（`task merge` / `task retract`）；平台强制 = rulesets RS-1/2/3（迁移记录见 journal `2026-11-18-foamshadow-ruleset-migration.md`）。本文正文已替换为指针，防双真源；演进过程与被否方案保留在下。
+> 已毕业（2026-11-19）：规则真源 = `AGENTS.md`「分支与版本」（词表）+ 项目 skill `branch-sync` / `remote-rewrite-alignment`（操作规程，2026-12-08 次批迁入；含「远端重写对齐」，ADR-0012）；教学与操作 = `docs/guides/merge.md`；实现 = `scripts/merge.sh`、`scripts/retract.sh`（`task merge` / `task retract`）；平台强制 = rulesets RS-1/2/3（迁移记录见 journal `2026-11-18-foamshadow-ruleset-migration.md`）。本文正文已替换为指针，防双真源；演进过程与被否方案保留在下。
 
 ## 演进记录
 
