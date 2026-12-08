@@ -140,7 +140,7 @@ pull_request 事件（对 PR 检查，结果挂 head SHA）      push 事件（d
   skipped 在 GitHub 语义里就是成功，但它是否**合法**取决于触发上下文——回看设计二矩阵：这次触发下，这个 job 该不该跑？PR 下 title / pr-meta / attribution 被跳过 = 门禁漏洞（等价于没校验），不是省事。**正确姿势**：先对矩阵判"该不该 skipped"，再决定要不要管它。
 
 - **"CI 全绿，合进 dev 一定没问题"**
-  push 是事后发现（设计三）：它验证的是 base 自身，"PR + 新 base"的组合要等合入后才见分晓。dev push 红 = 语义冲突落地。**正确姿势**：绿灯后照常合并，但合并后扫一眼 dev 的 push run；红了立即暂停后续合入，开 `fix/` 修或 `git revert -m 1` 回滚。
+  push 是事后发现（设计三）：它验证的是 base 自身，"PR + 新 base"的组合要等合入后才见分晓。dev push 红 = 语义冲突落地。**正确姿势**：绿灯后照常合并，但合并后扫一眼 dev 的 push run；红了立即暂停后续合入，开 `fix/` 修或 `git revert -m 1` 回滚（细则真源：skill `branch-sync`，2026-12-08 迁入）。
 
 - **"本地 `--no-verify` 绕过钩子，没人知道"**
   本地钩子（t3 起已落地）确实被绕过了，但 CI 逐提交校验（PR 与 push 双场景）是唯一绕不过的一层——缺 trailer 的提交会按 SHA 逐个列出判红。`--no-verify` 同时跳过 pre-commit 的 gofmt / Prettier / `bash -n`；其中 web 格式仍会被 `ci:web` 的 `format:check` 补红，Go gofmt 与 shell 语法目前只有本地这一道（golangci-lint 默认 linters 不含 gofmt，也没有 shell 语法 job）。**正确姿势**：trailer 写进提交习惯；补 trailer 用 `git commit --amend`（未推送时）。

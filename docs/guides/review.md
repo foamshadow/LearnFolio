@@ -189,6 +189,6 @@ Reviewer: <harness>:<model>
 ## 延伸
 
 - 规则原文：项目 skill `review-protocol`（评审协议 + commit 级评审署名，原 `AGENTS.md` 两个子节，2026-12-07 迁入）；停点见 `AGENTS.md`「强制停点表」，键表见「提交词表」；`docs/guides/git-workflow.md` 第 4 步。
-- 修复与撤回：快照合并、P2a/P2b、撤回窗口的操作面真源 = `AGENTS.md`「分支与版本」+ ADR-0012（远端重写对齐），完整路径讲解见 `guides/merge.md`；`proposals/merge-integrity.md` 已毕业存档（adopted，设计论证与开放问题档案）。
+- 修复与撤回：快照合并、P2a/P2b、撤回窗口的操作面真源 = 项目 skill `branch-sync` / `remote-rewrite-alignment`（2026-12-08 迁入）+ ADR-0012（远端重写对齐），完整路径讲解见 `guides/merge.md`；`proposals/merge-integrity.md` 已毕业存档（adopted，设计论证与开放问题档案）。
 - CI 门禁：`docs/guides/ci-gate.md`（pr-meta/C6 的位置与结果矩阵）。
 - 来源：ADR-0004（署名）、ADR-0005（squash）、ADR-0007（授权）、ADR-0009（CI 门禁）、ADR-0010（历史修复与 docs 分支）、ADR-0011（评审署名与 pr-meta 边界）。
