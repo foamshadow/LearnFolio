@@ -6,8 +6,9 @@
 > 渐进补入：本初版只含建仓即生效的规则。t2 已补"Go 分层纪律 / 契约与生成物 / 工具版本"；
 > t3 已补 lefthook 本地钩子（配置纪律见「工具版本 · 本地钩子与 lefthook 配置纪律」；钩子实现见 `lefthook.yml` 与 `scripts/hooks/commit-msg.sh`）。
 
-> 分层试点（docs/proposals/agents-info-layering，2026-12-07 首批）：提交与推送、评审、文档写回、多工作树四类规程的
-> 操作步骤以 `.agents/skills/` 下的项目 skill 为真源，本文只留其硬约束与指针；其余规程仍在本文。
+> 分层试点（docs/proposals/agents-info-layering，首批 2026-12-07 / 次批 2026-12-08）：提交与推送、评审、文档写回、
+> 多工作树、分支操作与同步、远端重写对齐六类规程的操作步骤以 `.agents/skills/` 下的项目 skill 为真源，
+> 本文只留其硬约束与指针；其余规程仍在本文。
 
 ## 流程骨架（每步的停点见「强制停点表」，细则按触发读 skill）
 
@@ -18,7 +19,7 @@
 3. **自证**：跑「验证命令」表
 4. **提交 / 推送 / 开 PR**：先读 skill `commit-push`（`.agents/skills/commit-push/SKILL.md`），再逐项过停点表的提交与推送各行；trailer 与 scope 见「提交词表」
 5. **PR 创建后**：按清单 1 写回（先读 skill `docs-writeback`：`.agents/skills/docs-writeback/SKILL.md`），PASS 前完成；评审与修正先读 skill `review-protocol`（`.agents/skills/review-protocol/SKILL.md`）
-6. **合并**：取得合并授权后按「分支与版本」的现行规程执行
+6. **合并**：先读 skill `branch-sync`（`.agents/skills/branch-sync/SKILL.md`），取得合并授权后执行；打 tag、`dev → main`、回滚另过「破坏性操作」停点，hotfix 与 backport 的操作同见该 skill
 
 ## 强制停点表
 
@@ -41,7 +42,7 @@
 | PR 评审 | PR 准备合并前 | 取得符合评审协议（skill `review-protocol`）的 `REVIEW: PASS`，并满足适用的核心成员评审要求 | PASS 绑定 head、标题和描述，快照变化须重新 PASS |
 | PR 合并授权 | 完成写回并取得有效 PASS 后、执行合并前 | 取得人类明确合并授权并满足 CI 门禁；`dev → main` 由人类执行或确认，遵守核心成员收口合并权 | 评审结论和合并授权各自成立 |
 | 破坏性操作 | 执行 force push、打 tag、`dev → main` 合并或 `git revert -m` 前 | 人类执行或确认；走撤回流程时须有人类所有者明确批准并满足撤回窗口条件（ADR-0010） | 任务级 `auto-push` 不覆盖 force push；force push 一律 `--force-with-lease --force-if-includes` |
-| 远端重写后的本地对齐 | 已确认 dev 被重写、准备 `reset --hard` 对齐前 | 经人类确认（前置自检见规程） | 有未提交改动先留存，无法留存则停止对齐；规程见「分支与版本 · 远端重写对齐」（ADR-0012） |
+| 远端重写后的本地对齐 | 已确认 dev 被重写、准备 `reset --hard` 对齐前 | 经人类确认（前置自检见规程） | 有未提交改动先留存，无法留存则停止对齐；规程见 skill `remote-rewrite-alignment`（ADR-0012） |
 | 无人在场 | 启动已确认的任务进行中、到达需确认的停点而用户不在场 | 无需等待回复：只做现行规则允许免审的本地 `wip:` 提交，不推送；用户回来后报告并补申请两项授权（ADR-0007 D8） | 只适用于启动已确认的任务，不得以无人在场为由跳过范围确认或启动确认。D5 先于 D8：`docs/*` 内容未经确认时改动留在工作区，等用户回来确认后再提交 |
 
 确认者资格以现行规则为准：Phase 0 起，破坏性操作由人类执行或确认；agent 确认链孵化中，见
@@ -51,7 +52,7 @@ proposals/agent-confirmation-chain，毕业后取代相关条目。责任链演�
 
 ## 流程规程索引（已迁入 skill 的规程）
 
-四类规程的操作步骤以所列 skill 为真源（改动同本文件）；此处只留硬约束。冲突时，停点、授权边界与词表以本文件为准，
+六类规程的操作步骤以所列 skill 为真源（改动同本文件）；此处只留硬约束。冲突时，停点、授权边界与词表以本文件为准，
 操作细节以 skill 为准。
 
 ### 提交、推送与开 PR
@@ -82,6 +83,19 @@ proposals/agent-confirmation-chain，毕业后取代相关条目。责任链演�
 - **禁止**对他人活跃工作树执行 `remove --force` / `prune`；禁止进入他人工作树执行 commit / rebase / checkout / 删除分支；`git gc --prune=now`、修改 hooks 或仓库级 config 前先确认无其他活跃工作树
 - 授权：auto-commit / auto-push 按工作树各自申请、不跨工作树继承（ADR-0007）；一个工作树的 agent 不得代另一个提交或推送
 - 程序真源：`.agents/skills/worktree/SKILL.md`（创建、upstream、锁、清理、并发与运行态隔离）
+
+### 分支操作与同步（branch-sync）
+
+- feat 同步 dev 仅在冲突或 ci-ok 红疑基线时进行；同步即作废 approved 需重审
+- hotfix 合回 main 并 tag 后，必须经 `backport/` 分支回流 dev，禁 cherry-pick
+- dev 的 push CI 红 = 语义冲突落地：暂停后续合入，开 `fix/` 修复或 `git revert -m 1` 回滚
+- 程序真源：`.agents/skills/branch-sync/SKILL.md`（同步 dev、hotfix 与 backport、dev push CI 红处理、release tag 打点）
+
+### 远端重写对齐（remote-rewrite-alignment）
+
+- 已知 dev 被重写（`pull --ff-only` 失败 / diverged / push 被非 fast-forward 拒）时不得自行对齐：经人类确认（停点表「远端重写后的本地对齐」）后才可 `reset --hard`
+- 工作树脏时不得直接 reset——未提交改动先留存，无法留存即中止并提示人类
+- 程序真源：`.agents/skills/remote-rewrite-alignment/SKILL.md`（触发判别、`backup/*` 对齐提示、改动留存与对齐步骤）
 
 ## 仓库身份
 
@@ -140,7 +154,7 @@ proposals/agent-confirmation-chain，毕业后取代相关条目。责任链演�
 
 分支名固定两段 `前缀/短名`，名称内不得再含 `/`；短名段为 ASCII kebab-case：`^[a-z0-9]+(-[a-z0-9]+)*$`（如 `feat/spec-0001-t2-api-healthz` 的短名段 = `spec-0001-t2-api-healthz`）；前缀取上述七类之一
 
-合并与同步（完整机理与决策链见 ADR-0003）：
+合并与同步（操作规程见「流程规程索引 · 分支操作与同步」；完整机理与决策链见 ADR-0003）：
 
 - 合入策略分两类（ADR-0005）：**代码任务一律 --no-ff**（settings 保留 merge commit 并物理强制）；
   **纯文档 PR 走 squash**——`docs/*` 分支、单意图，落地为一条普通提交、无 merge 节点；提交数不限（ADR-0005 / ADR-0010）；
@@ -154,19 +168,6 @@ proposals/agent-confirmation-chain，毕业后取代相关条目。责任链演�
   **合并界面不得手改 message 字段**（Default to PR title 已预填，手改 = 账本行失守）
 - 文档 PR 无 merge 提交：PR 标题即落地提交主题，GitHub 同样追加 ` (#N)`（实测：`docs: … (#3)`），
   账本行 = 该提交；squash 的标题 / 正文取自 PR 标题与描述，描述末尾同列 `Assisted-by` trailer（见 ADR-0005）
-- feat 同步 dev：仅在冲突或 ci-ok 红疑基线时 `git rebase dev`；同步即作废 approved 需重审；
-  分支保护不开 "Require up to date"（与整理门过约束死锁，补偿 = push 触发 CI，见 ADR-0003）
-- hotfix 合回 main 并 tag 后，经 **backport/ 分支回流 dev（禁 cherry-pick，机理见
-  ADR-0003）**：从 dev 切 backport/<短名>，`git merge <hotfix tag>`，PR 回 dev
-- dev 的 push CI 红 = 语义冲突落地：开 fix/ 修复，或 `git revert -m 1` 回滚
-  （被 revert 的任务重合入不带回内容，须 revert 那个 revert）
-- **远端重写对齐**（撤回 / retract 之后，ADR-0012）：`git pull --ff-only` 失败、status 报
-  diverged、push 被非 fast-forward 拒绝，且已知 dev 被重写时——先查 `backup/*` 的对齐提示，
-  经**人类确认**后执行 `git fetch origin && git reset --hard origin/dev`；前置自检：
-  `git log origin/dev..HEAD` 为空（无未推提交）且工作树干净；工作树脏时**不得直接
-  reset**——未提交改动以 `git stash push -u -m <唯一标签>` 或 `wip:` 提交留存，
-  无法留存即中止并提示人类；agent 会话遇此状况主动提示人类并对齐（clone 通知机制的
-  agent 侧组件，2026-11-19 演练闭项决策）
 
 版本号与 tag：
 
@@ -178,15 +179,10 @@ proposals/agent-confirmation-chain，毕业后取代相关条目。责任链演�
   hotfix `vX.Y.Z — hotfix <短名>：一句话`；正文收口列覆盖 SPEC、hotfix 列变更摘要与
   backport PR 号；推送显式 `git push origin vX.Y.Z`（`--follow-tags` 依附常规 push、
   会连带推当前分支——合并发生在远端时本地 main 落后，行为不可预期；显式 refspec 只推 tag）
-- **release tag 打在发布内容的代表 commit**（`git fetch origin` 后取 `origin/` 引用，
-  不依赖本地新鲜度——本地 dev/main 落后时打本地 ref 会打错 commit 且不报错）：
-  **收口 tag 打 merge commit = `origin/main`**（在 main 第一父链上，"main 第一父链 +
-  tag = 版本史"读法与 describe 才成立——**仅 main 侧**：收口 merge commit 不在 dev
-  祖先，dev 侧 `git describe` 解析不到收口 tag；Phase 1 部署若用 describe 生成镜像
-  tag / 版本号，dev 构建会拿到旧 tag 或失败——版本号一律以 main 侧为准或显式注入）；
-  **hotfix tag 打 hotfix tip = `origin/main^2`**（merge 第二父：被删分支的改动靠 tag
-  留存，且 backport 的 `git merge <tag>` 依赖它指向 hotfix 线本身——指向 merge commit
-  会把整条 main 线并进 dev）
+- **release tag 打在发布内容的代表 commit**（`git fetch` 后取 `origin/` 引用打点，不依赖本地新鲜度）：
+  收口 tag 打 merge commit = `origin/main`，hotfix tag 打 hotfix tip = `origin/main^2`；
+  Phase 1 部署的版本号一律以 main 侧为准或显式注入——机理与操作见 skill `branch-sync`
+
 - 收口后 **dev 不追平 main**（ff 追平会覆盖任务史读法）——分叉是常态
 
 三层历史读法：
