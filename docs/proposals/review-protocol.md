@@ -5,12 +5,12 @@ date: 2026-11-15
 status: adopted
 tags: [se-arch, tool-git]
 related: [ADR-0004, ADR-0005, ADR-0007, ADR-0009, ADR-0011, SPEC-0001]
-adopted-as: "AGENTS 提交纪律/评审协议子节 + docs/guides/review.md + PR 模板自检 + ADR-0011（评审署名补记）"
+adopted-as: ".agents/skills/review-protocol/SKILL.md（规则本体，2026-12-08 随分层首批迁入）+ AGENTS「强制停点表」与「提交词表 · commit 级评审署名」（停点与留根条目）+ docs/guides/review.md + PR 模板自检 + ADR-0011（评审署名补记）"
 ---
 
 # PR 评审协议（proposal）
 
-> 已毕业（2026-11-17）：规则真源 = `AGENTS.md`「评审协议」子节；教学 = `docs/guides/review.md`；PR 模板自检 = `.github/PULL_REQUEST_TEMPLATE.md`。本文正文已替换为指针，防双真源；演进过程保留在下。
+> 已毕业（2026-11-17）：规则真源 = `.agents/skills/review-protocol/SKILL.md`（2026-12-08 随 AGENTS 分层首批由 AGENTS「评审协议」子节迁入；停点留根「强制停点表」，`Reviewed-by` 重写语义与正则留根「提交词表 · commit 级评审署名」）；教学 = `docs/guides/review.md`；PR 模板自检 = `.github/PULL_REQUEST_TEMPLATE.md`。本文正文已替换为指针，防双真源；演进过程保留在下。
 
 ## 演进记录
 
@@ -19,3 +19,4 @@ adopted-as: "AGENTS 提交纪律/评审协议子节 + docs/guides/review.md + PR
 - 2026-11-16 试点失败样本：#22 PASS 后 PR 描述被追加评审清单，squash 正文 trailer 失位，dev push attribution 红；补 PASS 冻结、`body-sha256`、`Reviewer` 行；按 B 记录失败样本，不延长试点。
 - 2026-11-17 毕业：规则落 AGENTS「评审协议」子节；新增 `docs/guides/review.md`；PR 模板增加自检节；本文正文改指针。
 - 2026-11-17 ADR-0011 补记：状态评论角色行（BLOCKED/PASS `Reviewer`；REVIEW-FIX `Author`）、`Pi` / `glm-5.3` 登记、commit 级 `Reviewed-by`（提交前互审，opt-in）、#27–#29 历史缺口不回填、`pr-meta` 拒绝评审状态行；协议本体不变。
+- 2026-12-08 随 AGENTS 分层首批（PR #71）：AGENTS「评审协议」子节操作规程迁入 `.agents/skills/review-protocol/SKILL.md`（停点留根「强制停点表」、重写语义与正则留根「提交词表」），本篇 adopted-as 与正文指针同步更新——清单 1 第 3 项的自我适用（PR #71 r2 B3 补记）。

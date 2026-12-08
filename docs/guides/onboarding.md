@@ -326,7 +326,7 @@ task ci
 
 全绿再 push。CI 的 web job 调 `task check:catalog` + `task ci:web`；api job 调 `task setup:go` + `task ci:api`，不是另一套手写清单。
 
-commit / push 的授权模型见 `AGENTS.md`「破坏性操作」与 [ADR-0007](../adr/0007-collaboration-authorization.md)；能跑通不等于能直接推。
+commit / push 的授权模型见 `AGENTS.md`「强制停点表」与 [ADR-0007](../adr/0007-collaboration-authorization.md)；能跑通不等于能直接推。
 
 需要手动格式化时：
 

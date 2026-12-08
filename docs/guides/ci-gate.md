@@ -165,6 +165,6 @@ pull_request 事件（对 PR 检查，结果挂 head SHA）      push 事件（d
 - **要看实现规格**（六变体正则全文、矩阵细则、实测清单）：SPEC-0001-A5
 - **要动手改门禁前**：proposals/ci-gate-optimizations.md——优化候选（C1 / C2 / C3 / C5；C4 / C6 已落地）与"已接受、不修"清单，别重提已否决项
 - **要看门禁为什么长这样**（push 兜底与 up-to-date 死锁的前因）：ADR-0003
-- **要看署名规则本体**（trailer 格式、键表、信源查证）：ADR-0004 + AGENTS 提交纪律节
+- **要看署名规则本体**（trailer 格式、键表、信源查证）：ADR-0004 + AGENTS「提交词表」
 - **要看任务全流程**：git-workflow.md（本文只展开其中 CI 一环）
 - **实现本体**：`.github/workflows/ci.yml` 与 `.github/scripts/`——行为与本文不符时以实现为准，并视为本文 bug 同 PR 修正

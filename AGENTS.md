@@ -1,10 +1,87 @@
 # AGENTS.md
 
-本文件是 LearnFolio 仓库的规范唯一真源，对所有成员（人类与 AI agent）生效，无豁免权。
+本文件是 LearnFolio 仓库规范的真源，对所有成员（人类与 AI agent）生效，无豁免权。
 修改本文件必须走 PR（见"规范变更"）。
 
 > 渐进补入：本初版只含建仓即生效的规则。t2 已补"Go 分层纪律 / 契约与生成物 / 工具版本"；
-> t3 已补提交纪律的 lefthook 配置行（钩子实现见 `lefthook.yml` 与 `scripts/hooks/commit-msg.sh`）。
+> t3 已补 lefthook 本地钩子（配置纪律见「工具版本 · 本地钩子与 lefthook 配置纪律」；钩子实现见 `lefthook.yml` 与 `scripts/hooks/commit-msg.sh`）。
+
+> 分层试点（docs/proposals/agents-info-layering，2026-12-07 首批）：提交与推送、评审、文档写回、多工作树四类规程的
+> 操作步骤以 `.agents/skills/` 下的项目 skill 为真源，本文只留其硬约束与指针；其余规程仍在本文。
+
+## 流程骨架（每步的停点见「强制停点表」，细则按触发读 skill）
+
+0. **新任务——任务范围确认**：可先只读调查；取得用户对任务范围的明确确认前，不建分支、不建工作树、不改工作区
+1. **启动确认**：同批展示拟用分支名、基线、工作树路径或沿用方案，分别申请 `auto-commit` 与 `auto-push`；
+   用户确认后才创建分支 / worktree 并开始实施。分支命名与方向见「分支与版本」；并行任务先读 skill `worktree`（`.agents/skills/worktree/SKILL.md`）
+2. **写代码**：受硬约束（工具链边界、Go 分层、契约与生成物）
+3. **自证**：跑「验证命令」表
+4. **提交 / 推送 / 开 PR**：先读 skill `commit-push`（`.agents/skills/commit-push/SKILL.md`），再逐项过停点表的提交与推送各行；trailer 与 scope 见「提交词表」
+5. **PR 创建后**：按清单 1 写回（先读 skill `docs-writeback`：`.agents/skills/docs-writeback/SKILL.md`），PASS 前完成；评审与修正先读 skill `review-protocol`（`.agents/skills/review-protocol/SKILL.md`）
+6. **合并**：取得合并授权后按「分支与版本」的现行规程执行
+
+## 强制停点表
+
+操作分级（ADR-0007）：读 / 改自主；commit 须**提交前告知**（获 auto-commit 时）或逐条审批（`wip:` 免审）；`docs/*` 提交须确认；**push 须许可**（获 auto-push 时任务内免逐次审批，每次 push 后报告）。
+到达任一停点即停，取得该行「放行条件」所列结论后才继续受其约束的操作；标「无需等待回复」的行是每次必做的义务。
+流程骨架只引用本表，不另作摘要。
+
+| 停点 | 触发时机 | 放行条件与现行确认者 | 范围或豁免 |
+| --- | --- | --- | --- |
+| 任务范围确认 | 新仓库任务准备启动，或已确认范围发生实质变化 | 与用户协商，取得用户对完整任务范围（或新增范围）的明确确认 | 协商期间可只读调查；确认前不建分支、不建工作树、不改工作区。首条指令已完整写明目标、交付物与边界并明确要求开工时，视为范围已确认——直接进入启动确认并在启动方案里同批复述范围；指令含糊、有待定取舍或范围实质变化时才单独协商 |
+| 启动确认 | 范围确认后、创建任务分支或 worktree 前 | 同批展示拟用分支名、基线和工作树路径或沿用方案，分别申请 `auto-commit` 与 `auto-push`；用户确认启动方案后才创建并实施 | 两项权限独立授予、均为任务级（按确认的任务与工作树记录，可分别撤销，任务结束失效）；未授予的操作走下列逐次停点 |
+| SPEC 就绪 | 将 spec 推进到 `ready` 前 | 至少一名非作者核心成员批准 | SPEC-0001 的 bootstrap 例外随该 spec |
+| 提交前告知 | 每次提交前（含 `wip:`，与是否获 auto-commit 无关） | 无需等待回复——提交前告知：改了什么、为什么、几个（auto-commit 省等待，不省告知） | 禁止静默连续提交 |
+| `docs/*` 提交 | 每次提交前 | 展示实际待提交的文件清单和关键改动，取得用户对该批内容的明确提交确认 | 启动确认、计划认可和 `auto-commit` 均不构成提交确认（ADR-0007 D5 及变更记录）；一次确认可覆盖多个提交，超出已确认范围的改动须重新确认 |
+| 其他提交 | 未获 `auto-commit` 的提交前 | 逐条取得用户审批 | `wip:` 免审批；获得 `auto-commit` 时免逐条审批 |
+| 常规 push | 未获 `auto-push` 的每次 push 前 | 取得用户对该次推送的许可 | 授权仅在本任务和本工作树内有效，可撤销；获 `auto-push` 后免逐次审批，仍须每次 push 后报告 |
+| rebase 前备份 | 任何 rebase 前（`git rebase dev` 同步与 `rebase -i` 整理均算） | 无需等待回复——rebase 前先 `git branch backup/<branch>-<时间戳>` | 无豁免 |
+| 整理提交历史 | 执行 `rebase -i` 整理门前 | 人类执行或确认 | `docs/*` 走 squash 路径，不走整理门 |
+| Commit 级互审 | 本次提交采用提交前互审时 | 由符合互审独立性的评审者审完整个待提交内容，通过后随提交写入 `Reviewed-by`（细则见 skill `review-protocol`） | 现行为 opt-in；内容变更后须重审，内容不变的改写可保留原评审 |
+| PR 评审 | PR 准备合并前 | 取得符合评审协议（skill `review-protocol`）的 `REVIEW: PASS`，并满足适用的核心成员评审要求 | PASS 绑定 head、标题和描述，快照变化须重新 PASS |
+| PR 合并授权 | 完成写回并取得有效 PASS 后、执行合并前 | 取得人类明确合并授权并满足 CI 门禁；`dev → main` 由人类执行或确认，遵守核心成员收口合并权 | 评审结论和合并授权各自成立 |
+| 破坏性操作 | 执行 force push、打 tag、`dev → main` 合并或 `git revert -m` 前 | 人类执行或确认；走撤回流程时须有人类所有者明确批准并满足撤回窗口条件（ADR-0010） | 任务级 `auto-push` 不覆盖 force push；force push 一律 `--force-with-lease --force-if-includes` |
+| 远端重写后的本地对齐 | 已确认 dev 被重写、准备 `reset --hard` 对齐前 | 经人类确认（前置自检见规程） | 有未提交改动先留存，无法留存则停止对齐；规程见「分支与版本 · 远端重写对齐」（ADR-0012） |
+| 无人在场 | 启动已确认的任务进行中、到达需确认的停点而用户不在场 | 无需等待回复：只做现行规则允许免审的本地 `wip:` 提交，不推送；用户回来后报告并补申请两项授权（ADR-0007 D8） | 只适用于启动已确认的任务，不得以无人在场为由跳过范围确认或启动确认。D5 先于 D8：`docs/*` 内容未经确认时改动留在工作区，等用户回来确认后再提交 |
+
+确认者资格以现行规则为准：Phase 0 起，破坏性操作由人类执行或确认；agent 确认链孵化中，见
+proposals/agent-confirmation-chain，毕业后取代相关条目。责任链演进后，确认者可按操作由人类或获授权的上级 Agent
+担任，资格与独立性随该规则更新；在此之前，明确要求人类或核心成员的停点继续由相应人员确认。
+核心成员资格见「协作模型」的合并权限条。
+
+## 流程规程索引（已迁入 skill 的规程）
+
+四类规程的操作步骤以所列 skill 为真源（改动同本文件）；此处只留硬约束。冲突时，停点、授权边界与词表以本文件为准，
+操作细节以 skill 为准。
+
+### 提交、推送与开 PR
+
+- 每条提交都必须带 trailer（见「提交词表」）
+- 整理不是 squash，禁止把整个任务压成一个提交
+- **approved 后不再改写**，要改退回重审
+- 程序真源：`.agents/skills/commit-push/SKILL.md`（总纲、写提交、PR 前整理、推送与开 PR）
+
+### 评审（review）
+
+- `REVIEW: PASS` 是评审结论，不是 GitHub approval；合并前须取得有效 PASS（停点「PR 评审」）
+- PASS 后 PR 标题/描述冻结：任何编辑作废 PASS，必须重新 PASS 并重新快照
+- 人类授权后 agent 可执行合并（跑脚本）；未授权不得 merge
+- 程序真源：`.agents/skills/review-protocol/SKILL.md`（评审协议、commit 级评审署名）
+
+### 文档写回
+
+- **任务 PR 的文档写回窗口 = PR 创建后、评审通过前**；合并后才发现遗漏 = 执行差异，记 journal 并在后续文档 PR 补，不改写已合入的账本行（approved 后追加会因 Dismiss stale approvals 作废审批）
+- 边界外发现 = 执行差异唯一通道——**无尾随通道**（二值判定：窗口内更新，或记录"无需更新"一句话理由）
+- 清单 1（合并请求停点五项核验）：SPEC 窗口闭合 / 复述面 / 登记面 / journal 封账 / 终态就位
+- 程序真源：`.agents/skills/docs-writeback/SKILL.md`（写回窗口、清单 1 逐项、清单 2、各项例外）
+
+### 多工作树（worktree）
+
+- 同一仓库允许多工作树并行（多个 agent / 多任务的物理隔离）。**一条分支只能在一个工作树里 checkout**；工作树只影响本地检出的分支，不改变远端、PR、CI 与分支保护的任何规则。
+- 并行任务必须进工作树，单人串行时可临时在主树切分支，但不得与任何工作树占用同一分支
+- **禁止**对他人活跃工作树执行 `remove --force` / `prune`；禁止进入他人工作树执行 commit / rebase / checkout / 删除分支；`git gc --prune=now`、修改 hooks 或仓库级 config 前先确认无其他活跃工作树
+- 授权：auto-commit / auto-push 按工作树各自申请、不跨工作树继承（ADR-0007）；一个工作树的 agent 不得代另一个提交或推送
+- 程序真源：`.agents/skills/worktree/SKILL.md`（创建、upstream、锁、清理、并发与运行态隔离）
 
 ## 仓库身份
 
@@ -42,33 +119,8 @@
 - spec 的 ready 须至少一名非作者核心成员批准（bootstrap 例外仅 SPEC-0001，已记录于该 spec）
 - 作者键在本文档登记、永不更改、与 GitHub 用户名解耦；状态与标签词表见 docs/README.md（闭合）
 - learning 与网站内容解耦：发布 = 显式蒸馏进独立内容源（Phase 1 定），本目录不直通网站
-- **任务 PR 的文档写回窗口 = PR 创建后、评审通过前**：变更记录、验收勾选、实测结果随任务 PR 追加提交
-  （代码任务多提交合法；docs 分支可追加提交，force push 需人类确认；ADR-0010 已撤销单提交约束）；需要 PR 号或 CI 实测的
-  记账行只能落在这个窗口。合并后才发现遗漏 = 执行差异，记 journal 并在后续文档 PR 补，不改写已合入的账本行
-  （approved 后追加会因 Dismiss stale approvals 作废审批）
+
 - 新文档类型：加目录 + _template.md + 在 docs/README.md 地图登记一行
-
-## 文档写回与收口清单（ADR-0013）
-
-写回边界 = 合并请求停点（tlg 流程 ⑨ = 停点表 #9「合并授权」）；边界外发现 =
-执行差异唯一通道——**无尾随通道**（二值判定：窗口内更新，或记录"无需更新"
-一句话理由）。预先性记录：状态与完成描述字段随窗口增量维护，合并只落终态标记。
-
-- **清单 1（合并请求停点五项核验）**——自查区随写回窗口增量维护、PASS 前完整，
-  停点上人工只核验不写入（PASS 后描述冻结）：
-  1. SPEC 窗口闭合：变更记录 / 验收勾选 / 实测结果齐
-  2. 复述面：本 PR 改变的事实/规则 → grep AGENTS + guides（复述句带来源锚
-     `随 #NN 落地` / 真源文件名，使 grep 可执行）→ 窗口内更新或记录"无需更新"
-  3. 登记面：新 ADR → README 决策线行；新词表值 → 词表行；触及 proposal 陈述 → 演进记录
-  4. journal 封账：边界 = 最后一次 push；无 journal → 说明理由
-  5. 终态就位：触及的状态字段（SPEC/proposal status、README 状态行）差一步终态
-- **清单 2（Phase 收口扩展）**：清单 1 + guides 全量 vs 实现逐篇对齐 + 收口
-  journal 事故清单如实完整 + README 词表复核 + PR 模板与条款对齐抽查
-- **learning 例外（成员自主）**：learning/<作者键>/ 澄清现行"事故驱动笔记"
-  描述语——项目不设写回触发器，写不写、何时写由成员决定；项目侧唯一动作 =
-  被动可见性（收口 journal 事故清单如实完整）
-- **guides 维护触发器扩展**：实现/配置变更（ci.yml、merge.sh、钩子、脚本）与
-  AGENTS/ADR 变更同样触发清单 1 第 2 项复述面检查
 
 ## 分支与版本
 
@@ -83,7 +135,7 @@
 - backport/<短名>：hotfix 回流 dev 的载体（dev 必 PR 且禁 bypass，"在 dev 上直接
   git merge"不可执行）——从 dev 切出，`git merge <hotfix tag>`（tag 永久自解释，
   优于已删分支的裸 SHA），PR 回 dev
-- docs/<短名>：纯文档改动（`docs/**` 与根文档），从 dev 切出，PR 回 dev，**squash 合入**——
+- docs/<短名>：纯文档改动（`docs/**`、根文档，以及只含规程 Markdown 与投影软链的 `.agents/skills/**`、`.claude/skills`；skill 含可执行代码时按原分支规则分类），从 dev 切出，PR 回 dev，**squash 合入**——
   单意图，落地为一条普通提交（无 merge 节点，见 ADR-0005；提交数不限，ADR-0010）
 
 分支名固定两段 `前缀/短名`，名称内不得再含 `/`；短名段为 ASCII kebab-case：`^[a-z0-9]+(-[a-z0-9]+)*$`（如 `feat/spec-0001-t2-api-healthz` 的短名段 = `spec-0001-t2-api-healthz`）；前缀取上述七类之一
@@ -144,88 +196,24 @@
 - dev 第一父链 = 任务史 + backport 事件 + 文档单提交（merge 节点按 message 前缀区分；文档提交以 `docs:` 前缀识别）
 - feat 全量提交 = 过程史（逻辑步骤级）；合并后自动删除分支不丢过程史
 
-破坏性操作（Phase 0 由人类执行或确认；agent 确认链孵化中，见
-proposals/agent-confirmation-chain，毕业后取代本条）：
+## 协作模型（任务真源与权限）
 
-- 操作分级（ADR-0007）：读 / 改自主；commit 须**提交前告知**（获 auto-commit 时）或逐条审批（`wip:` 免审）；
-  `docs/*` 提交须确认；**push 须许可**（获 auto-push 时任务内免逐次审批，每次 push 后报告）
-- 任务启动时一次性申请 auto-commit / auto-push 两项独立授权（任务级生效、可随时撤销）
-- 人类执行/确认：rebase -i 整理门、任何 force push（一律
-  `--force-with-lease --force-if-includes`）、打 tag、dev→main 合并、git revert -m
-- rebase 前先 `git branch backup/<branch>-<时间戳>`
-- feat 分支寿命 > 3 天或提交数 > 30 = 任务粒度过大信号，拆 tM 而非加子分支垫层
-
-## 多工作树（worktree）
-
-同一仓库允许多工作树并行（多个 agent / 多任务的物理隔离）。**一条分支只能在一个工作树里 checkout**；
-工作树只影响本地检出的分支，不改变远端、PR、CI 与分支保护的任何规则。
-
-- 位置与命名：任务工作树一律在仓库根的 `.worktrees/<短名段>`（已 gitignore，不入库）；短名冲突时用
-  `<前缀>-<短名>`。主工作树**优先**常驻 `dev`（或 `main`）；并行任务必须进工作树，单人串行时可临时在主树
-  切分支，但不得与任何工作树占用同一分支
-- 创建：`git worktree add --no-track -b <分支> .worktrees/<短名> dev`——**加 `--no-track`**：从
-  `origin/dev` 起手（或 `branch.autoSetupMerge=always`）会自动把新分支的 upstream 设成 `origin/dev`，
-  导致 `git status` 误报 ahead/behind、`git pull` 把 dev 合进任务分支；`push.default=upstream` 时裸
-  `git push` 还会尝试推 dev（默认 `simple` 会因分支名不匹配而拒绝，但不应依赖这层）。漏加则
-  `git branch --unset-upstream` 补救
-- upstream：任务分支只允许跟踪同名远端分支（首次 `git push -u origin <分支>`）；发现指向 `dev` / `main` 立即改正
-- 基线：从最新 `dev` 切；落后时在**该工作树内** `git rebase dev` 后再开 PR（approved 后改写会作废审批，同提交纪律）
-- 锁：长时 agent 会话用 `git worktree lock --reason "<harness>/<任务>" .worktrees/<短名>`，结束或合入后
-  `unlock`。锁不是互斥锁——只在 `.git/worktrees/<id>/` 写 locked 标记，阻止 `prune` / `remove` / `move`
-  动这棵树，不阻止任何进程读写文件或跑 git；并发安全仍靠下面的纪律
-- 清理：分支合并并删除后 `git worktree remove .worktrees/<短名>`；**禁止**对他人活跃工作树执行
-  `remove --force` / `prune`；`git worktree prune` 只清已删目录的元数据，执行前先 `git worktree list`
-- 并发纪律：工作树共享同一个 `.git`（对象库、hooks、仓库 config）——禁止进入他人工作树执行
-  commit / rebase / checkout / 删除分支；`git gc --prune=now`、修改 hooks 或仓库级 config 前先确认无其他
-  活跃工作树；fetch 与只读命令可并行
-- 运行态隔离：不同工作树可同时起 dev server / 数据库，端口与 `.env` 本地错开（`.env` 不入库）；
-  共享的只有 git 对象与 hooks（lefthook 已落地：钩子装在共享 `.git/hooks`，job 的 `root:`
-  按当前工作树解析；`task setup:hooks` 从任一工作树执行都会更新同一套钩子）
-- 授权：auto-commit / auto-push 按工作树各自申请、不跨工作树继承（ADR-0007）；一个工作树的 agent
-  不得代另一个提交或推送
-- 分支七类命名与方向规则不变；工作树不改变 `feat/*` 等分支的创建与 PR 方向
-
-## 提交纪律（feat 内草稿文化 + 合入严格格式）
-
-- **历史美观总纲**：git 历史美观是首要目标，作用域 = **入账层**（dev/main 第一父链
-  + PR 整理后的提交序列）——commit 量精简（整理门 fixup 纯噪音、不攒"补一行"碎片）、
-  分支结构明确（三层历史读法、任务恒定 merge 形态）、commit 内容合规完善（单一意图、
-  可编译，见提交粒度）、无意义分支及时清理（合并后删本地分支，squash 落地用 `-D`；
-  远端由 delete_branch_on_merge 自动删）。feat 内 WIP 过程提交不受此限（草稿文化，
-  过程史保留正是 --no-ff 的目的）
-- feat 内：WIP 高频提交（`wip:` 前缀，message 可草）；**WIP 不要求可编译**，锚点（一个可验证步骤）
-  应编译过 / 测试绿——过程保留是 --no-ff 的目的，WIP 不丢人
-- 提交前告知：改了什么、为什么、几个（auto-commit 省等待，不省告知）；禁止静默连续提交
-- 提交粒度（ADR-0007）：整理后一个提交 = 一个完整逻辑单元——单一意图、纯格式化 / 重命名独立、
-  不攒"补一行"碎片；PR 整理后保留的每个提交必须可编译（bisect 可用）；合入必须绿（CI）
-- push 前自查：diff 完整、无半成品、无调试代码、注释到位（继承 harmony §提交纪律）
-- 消息写"做了什么 / 为什么"，不写"修复上次的…"（同源）
-- PR 开启前：rebase -i 整理为逻辑级提交序列——fixup 掉纯噪音（typo 类），保留逻辑步骤；
-  整理不是 squash，禁止把整个任务压成一个提交
-- 纯文档 PR 例外：`docs/*` 分支单意图、由 GitHub squash 合入（ADR-0005 / ADR-0010）；
-  多提交合法，不必先在本地压成一个提交——"禁止整体 squash"只约束代码任务
-- 整理时机只允许 PR 前或评审期间增量；**approved 后不再改写**，要改退回重审
-  （settings 开 Dismiss stale pull request approvals：新 push 自动作废 approval——
-  纪律机制化；副作用 = 评审期间追加 commit 也作废 approval 需重审，与规则一致）
-- conventional commits 适用面：合入 dev/main 的内容；feat 内 WIP 豁免；
-  scope 白名单：web / api / infra / ci / docs / deps
-- push 下限 = 任务级即推（每任务至少一推，防 agent 长任务丢失现场）
 - 协作闭环（不依赖 Issues）：SPEC 评审通过（人类核心成员）→ 切任务分支
   feat/spec-N-tM-短名 → PR → 人类核心审查（非实现者）→ --no-ff 合入 dev
+
 - GitHub Issues / Projects 为可选执行追踪层：任务真源是 spec 的任务分解节
+
 - 任务状态面板（Obsidian，仓库外）：**不属于项目内文件**——不入库、不占仓库路径、
   非规则/账本真源（任务真源 = spec 任务分解节）；agent 可按用户指定的位置即时重新
   生成（内容 = 当前 repo 状态快照），刷新时机由约定触发（现约定：每次合并 PR 后）
+
 - 合并权限：3 名核心成员拥有 spec 评审权与收口合并权；非核心成员提 PR 由核心审
-- 新增依赖（Go module 与 npm 包）：PR 描述声明其许可证——MIT/Apache/BSD 可入，
-  GPL 系评估传染，无许可证禁入
-- 本地钩子（t3 起，lefthook）：`task setup` 安装并启用 `.gitmessage`；`commit-msg` fail-closed
-  校验 trailer（不代填；`--no-verify` 可绕过，由 CI 补位）；`pre-commit` 按后缀分流
-  （Go `gofmt`、web `prettier`、shell `bash -n`）
-- lefthook 配置纪律：修复类 job 必须 `stage_fixed: true`（否则格式化结果留在工作区、不进本次
-  提交）；需要子目录 CWD 的 job 写 `root:`（如 `root: apps/api`），pre-commit **不得**写
-  `root: "."`（会清空文件集、job 直接 skip，v2.2.2 实测）；`commit-msg` 的 `root: "."`
-  只改 CWD，安全
+- feat 分支寿命 > 3 天或提交数 > 30 = 任务粒度过大信号，拆 tM 而非加子分支垫层
+
+## 提交词表（trailer 署名与 scope）
+
+- conventional commits 适用面：合入 dev/main 的内容；feat 内 WIP 豁免；
+  scope 白名单：web / api / infra / ci / docs / deps
 
 ### agent 署名（`Assisted-by`，opt-out）
 
@@ -254,6 +242,7 @@ harness 键（闭合登记；新值 = 本表加一行 + PR）：
 | `ClaudeCode` | Claude Code |
 | `ZCode` | ZCode（GLM） |
 | `Pi` | Pi |
+| `Codex` | Codex（OpenAI） |
 
 model 键（= 官方 API id 的 kebab-case 小写；快照后缀照抄，不自行附加日期——commit date 已在提交里）：
 
@@ -263,29 +252,14 @@ model 键（= 官方 API id 的 kebab-case 小写；快照后缀照抄，不自�
 | `glm-5.3` | GLM-5.3 |
 | `glm-5.3-flash` | GLM-5.3-Flash |
 | `glm-5.4` | GLM-5.4 |
+| `gpt-6.2-sol` | GPT-6.2-Sol |
+| `gpt-6.2-astra` | GPT-6.2-Astra |
 
 ### commit 级评审署名（`Reviewed-by`，opt-in）
 
-- **时点**：重要 commit 在**提交前**由另一评审者（agent 或人类）审完整个待提交内容，commit 生成时在 trailer 块写 `Reviewed-by: <harness>:<model>`；提交后才发生的审查不回头改旧 commit，交给下一个 commit 或 PR。
-- **范围**：`Reviewed-by` 表示整个 commit 的待提交内容都被该 reviewer 审过；只审部分文件不写，未覆盖部分留到下一个 commit / PR。
-- **opt-in**：不强制要求存在；缺失不判违规，也不代表未评审。CI 只校验格式（若出现），不校验存在性。
-- **互审**：reviewer 必须与同一 commit 的所有 `Assisted-by` 参与者不同（互审不是自审）；人类评审的 `none` 是角色标记，不参与身份比较；多个 reviewer 不重复。
 - **重写**：内容变更（amend 改树 / 冲突 rebase / fixup）使 `Reviewed-by` 失效，须重审；tree 不变（message-only / 无冲突 rebase）可保留。
-- **位置**：trailer 块，建议 `Assisted-by` 在前、`Reviewed-by` 在后；一个 reviewer 一行，行序 = 评审顺序，不表达权重；merge commit 不写。
 - **正则**：`^Reviewed-by: (none|[A-Za-z][A-Za-z0-9]*:[a-z0-9][a-z0-9.-]*)$`；人类评审写 `none`，多人时具体人名以 PR 评论 / journal 为准。
-
-### 评审协议（review）
-
-- 状态机：`REVIEW: BLOCKED`（评审者）→ `REVIEW-FIX`（作者）→ `REVIEW: PASS`（评审者）；一条评论承载一个状态，不在评论区聊天；ID 用 `B` / `N` / `Q`，阻塞项必须带证据；两轮上限，第二轮仍 BLOCKED 则拆 PR、缩范围或升级给人决策。
-- `REVIEW: PASS` 是评审结论，不是 GitHub approval；同账号自审路径 = `COMMENTED` 评审 + `REVIEW: PASS` 评论 + 人类明确合并授权；`required_approving_review_count=0`（单人多 agent 阶段）。
-- PASS 必须带 `target <sha>`、`body-sha256: <sha256(title + "\n" + body)>`——快照行须**顶格**（各为独立行、行首无列表标记；merge.sh 按 `startswith` 逐行提取，带 `- ` 前缀即不可解析）；所有状态评论都带角色行：`REVIEW: BLOCKED` / `REVIEW: PASS` 末行 `Reviewer: <harness>:<model>`，`REVIEW-FIX` 末行 `Author: <harness>:<model>`（键表同 `Assisted-by`，人类写 `none`）。这是协议软要求：CI 不校验评论，缺失不阻断合并，但留下状态无主的缺口。
-- PASS 后 PR 标题/描述冻结：任何编辑作废 PASS，必须重新 PASS 并重新快照；PR 描述只放最终变更，末行 `Assisted-by` trailer 之后不得有内容。
-- docs：squash，合并用 PASS 快照生成正文；code：`--no-ff`，merge commit 正文为空，分支提交 trailer 由 attribution 校验。
-- 人类授权后 agent 可执行合并（跑脚本）；未授权不得 merge。评审状态只在评论，PR 描述不写评审过程。
-- PR 级评审只在评论层；commit 级提交前互审走 `Reviewed-by`（见「commit 级评审署名」）；两者记录不同事件，不互相替代。不把评审状态写进 PR 描述（`pr-meta` 拒绝 `REVIEW` / `Reviewer` / `Author` / `Reviewed-by` 行）。键表闭合——未登记 runtime 先走登记 PR；`glm-5.3` 与 `glm-5.3-flash` 是两个键，`glm-5.4` 与 `glm-5.3` 同理。
-- 历史 PASS 缺口（#27 / #28 / #29 缺席或署名与事实不符）与历史 commit 级评审均不回填；journal 记录，规则向前生效（ADR-0011）。
-- docs 单意图、提交数不限（ADR-0010）。
-- herdr 编排（proposals/herdr-collaboration，draft）：review=外部 agent 选中后才检测 herdr（`test "${HERDR_ENV:-}" = 1`，不静默检测）；在 herdr 中按该 proposal 编排——评审者席位寻址（`rv*` 命名即登记、指派名带任务号）、互传分级（commit 级会话直达 / PR 级先评论后会话提醒查收）、池化生命周期（收尾 compact + 标记清除回池）；不在 herdr 中退回人工评审。
+- 时点、范围、互审独立性与 trailer 位置见 skill `review-protocol`「commit 级评审署名」；何时须停下见停点表「Commit 级互审」
 
 ## 验证命令（agent 自证完成的唯一方式；未跑通不得声称完成）
 
@@ -334,6 +308,17 @@ model 键（= 官方 API id 的 kebab-case 小写；快照后缀照抄，不自�
 - Node / pnpm 版本由 packageManager 字段与 .nvmrc 锁定
 - lefthook / Prettier 版本由 `pnpm-workspace.yaml` 的 catalog 锁定；根 `package.json` 只写
   `catalog:`，`task check:catalog` 同时校验根与 apps / packages
+
+### 本地钩子与 lefthook 配置纪律
+
+- 本地钩子（t3 起，lefthook）：`task setup` 安装并启用 `.gitmessage`；`commit-msg` fail-closed
+  校验 trailer（不代填；`--no-verify` 可绕过，由 CI 补位）；`pre-commit` 按后缀分流
+  （Go `gofmt`、web `prettier`、shell `bash -n`）
+
+- lefthook 配置纪律：修复类 job 必须 `stage_fixed: true`（否则格式化结果留在工作区、不进本次
+  提交）；需要子目录 CWD 的 job 写 `root:`（如 `root: apps/api`），pre-commit **不得**写
+  `root: "."`（会清空文件集、job 直接 skip，v2.2.2 实测）；`commit-msg` 的 `root: "."`
+  只改 CWD，安全
 
 ## TODO 注释规范
 
@@ -389,7 +374,8 @@ model 键（= 官方 API id 的 kebab-case 小写；快照后缀照抄，不自�
 
 ## 规范变更
 
-- 本文件的改动走 PR + review；事故驱动变更在 journal 记事故并关联 PR
+- 本文件与 `.agents/skills/**`（流程规程真源）的改动走 PR + review；事故驱动变更在 journal 记事故并关联 PR
+
 - **沉淀三问**（试错 → 文档的落位判据）：① 是过程还是结论？过程（事故 / 讨论 / 复盘 / 执行差异）→
   journal（事故须关联 PR）；结论（选型 / 规则 / 策略）→ ADR；同一事件可两者都落、用 `related` 互链。
   ② 决策还是细节？决策 → ADR（含被否方案）；细节 → 本条或 guides。③ 第一个消费者是谁？
