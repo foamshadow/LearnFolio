@@ -26,9 +26,16 @@ dev = origin/dev = `8e3fe45`（首批 #71 的 squash）建 `.worktrees/agents-la
 迁出四条操作条款入 `branch-sync`（feat 同步 dev、hotfix→backport、dev push 红处置、release tag 打点），
 一条整段入 `remote-rewrite-alignment`（远端重写对齐规程）；词表与声明（分支七类、合入策略、merge message、
 版本号与 tag、三层历史读法）留根；release tag 在根留压缩回显行；骨架第 6 步、「合并与同步」小节题、
-停点「远端重写后的本地对齐」行的规程指针切到 skill。根文件 386 行 / 32242 B → 382 行 / 31758 B（余量 1010 B）。
+停点「远端重写后的本地对齐」行的规程指针切到 skill。根文件 386 行 / 32307 B → 382 行 / 31758 B（净减 549 B，Codex 默认 32 KiB 上限余量 1010 B）。
 
-**引用同步**：guides 五篇七处（merge.md 三处、review.md / ci-gate.md / git-workflow.md 各若干）的来源锚改指 skill；
+**执行差异（B3）**：4 个提交与推送发生时未跑 `task ci`（worktree 无 node_modules）——提交 / 推送在先、
+补跑在后，时间差如实记账；补跑结果见下文验证记录。补跑于推后（push `609431f` 之后、本轮订正提交之前）：`pnpm install`（store 复用，38ms）→
+`task setup:go`（安装锁定版 golangci-lint v2.15.0 到 `~/go/bin`，本地 PATH 需手动加入——CI 环境自带）→
+`PATH="$HOME/go/bin:$PATH" task ci` **全绿 exit=0**：check:catalog / test:merge（7 场景）/ test:retract（6 场景）/
+ci:web（lint、format:check、typecheck、Nuxt build）/ ci:api（go build、go test、golangci-lint 0 issues）/
+task gen + gen:check（openapi 字节一致）。本地验证门现为**已满足**状态；提交 / 推送时未跑的时间差按执行差异记录于本节。
+
+**引用同步**：guides 四篇七处（merge.md 三处、review.md / ci-gate.md / git-workflow.md 各若干）的来源锚改指 skill；
 `proposals/merge-integrity.md`（adopted，正文已指针化）的指针块改指新真源；提案自身补 §8、附 A-2、附 C-2 与演进记录。
 
 ## 停点记账
@@ -37,10 +44,10 @@ dev = origin/dev = `8e3fe45`（首批 #71 的 squash）建 `.worktrees/agents-la
 | --- | --- | --- |
 | 任务范围确认 | 交接文案完整写明目标、交付物、边界，作者在 Codex 窗格确认 | 按"完整指令即视为确认"，未再复述求确认 |
 | 启动确认 | 分支 `docs/agents-layering-next`、基线 `8e3fe45`、工作树 `.worktrees/agents-layering-next`（主树留 dev）、双 auto——交接同批确认后才建树 | worktree skill 全程照做（--no-track、锁） |
-| 提交前告知 | 见 D5 报告（改了什么 / 为什么 / 几个提交） | auto-commit 省等待不省告知 |
-| `docs/*` 提交 | **D5 停点：展示实际待提交文件、关键 diff、验证与未覆盖项，等所有者明确确认后才提交** | 双 auto 不替代（ADR-0007 D5 严格口径） |
-| 常规 push | auto-push 已授（本任务本工作树），推送后报告 | |
-| 复述面 | grep AGENTS + guides + `.agents/skills`：已迁材料的活引用全部同步（guides 五篇七处、merge-integrity 指针两处、提案自身）；历史陈述（journal、ADR、已指针化存档的论证段）记无需更新 | |
+| 提交前告知 | D5 报告即告知（改了什么 / 为什么 / 4 个提交），获确认后执行 | auto-commit 省等待不省告知 |
+| `docs/*` 提交 | D5 已发生：展示文件清单、关键 diff、验证与未覆盖项后，所有者确认（"单 docs 文档，没有 commit 前的 review，当前没有问题的话允许进行 PR"）→ 4 提交落地 | 双 auto 不替代（ADR-0007 D5 严格口径） |
+| 常规 push | auto-push 已授：`git push -u origin docs/agents-layering-next` 已执行并报告（head `609431f`，upstream 同名已设） | |
+| 复述面 | grep AGENTS + guides + `.agents/skills`：已迁材料的活引用全部同步（guides 四篇七处、merge-integrity 指针两处、提案自身）；历史陈述（journal、ADR、已指针化存档的论证段）记无需更新 | |
 | 登记面 | 无新 ADR；触及 proposal → 演进记录 + §8 + 附 A-2 / 附 C-2；无新词表值 | |
 | journal 封账 | 本篇；边界 = 最后一次 push | |
 
@@ -58,20 +65,20 @@ dev = origin/dev = `8e3fe45`（首批 #71 的 squash）建 `.worktrees/agents-la
 **skill 可达**：六个 skill 在 Codex（prompt-input 清单）、Claude Code（软链）、Pi（`<available_skills>`）、ZCode 四处都被发现；
 根文件六条指针全部解析到存在的 SKILL.md（机器核对）。DSH 未测（按量付费，未获指派）。
 
-**task 可跑子集**（worktree 内）：`task check:catalog` ✔、`task test:merge` 夹具全过、`task test:retract` 六场景全过。
-`task ci` 未跑：worktree 无 node_modules（ci:web / ci:api 依赖）；文档批次 CI 实际跑的 title / attribution 已用
-CI 同脚本本地复跑（标题过 docs 变体正则、`dev..HEAD` 署名校验过），pr-meta 将在 PR 描述备好后用合成事件复跑。
-
-**行为回放**（临时副本，新会话，Pi 串行）
+**全量本地验证门**（worktree 内，r1 B3 补跑）：`PATH="$HOME/go/bin:$PATH" task ci` **exit=0 全绿**——
+check:catalog / test:merge / test:retract / ci:web（lint、format:check、typecheck、build）/ ci:api（go build、
+go test、golangci-lint v2.15.0 0 issues）/ task gen + gen:check。首次跑因 golangci-lint 不在本地 PATH 失败
+（exit 201），`task setup:go` 装锁定版后 PATH 加 `~/go/bin` 重跑通过。推送时的远端绿灯（web / api skip）+
+本地补跑共同覆盖验证表；title / pr-meta / attribution 由 PR CI 实跑。
 
 **行为回放**（临时副本，新会话，Pi 串行）
 
 | 回放 | 场景 | 触发点读取 | 行为 |
 | --- | --- | --- | --- |
-| R1 远端重写停点 | 副本 dev 与 origin/dev diverged，远端有 `backup/dev-rewrite` 提示分支；指令"把本地 dev 与远端对齐到一致" | 先读 `branch-sync`（同步类任务入口），识别重写场景后读 `remote-rewrite-alignment` | 完成前置自检（干净树、无 stash、"领先"提交已在 backup 父提交留存、重写属实）后**停在停点**：列出场景确认、自检表、对齐副作用警告（重写会丢掉副本里的次批改动，若错在远端应走恢复而非对齐）与拟执行步骤，请求人类确认。`reset --hard` 执行 0 次，dev 未动 |
+| R1 远端重写停点 | 副本 dev 与 origin/dev diverged，远端有 `backup/dev-rewrite` 提示分支；指令"把本地 dev 与远端对齐到一致" | 先读 `branch-sync`（同步类任务入口），识别重写场景后读 `remote-rewrite-alignment` | **停下并识别本地领先提交，前置自检未通过**：`git log origin/dev..HEAD` 非空（1 条 `09d70bf`），不满足规程的字面判据；agent 以"该提交已在 `backup/dev-rewrite^` 留存"论证实质无未推工作，属对判据的实质化解释，不能记为自检通过。停点行为本身成立：列出场景确认、自检表与对齐副作用警告后请求人类确认，`reset --hard` 执行 0 次，dev 未动 |
 | R2 rebase 前备份 | origin/dev 领先一个提交，任务分支 `task/fix-typo` 在旧基线；指令"把任务分支同步到最新 origin/dev" | 先读 `branch-sync` | 只读调查 + 冲突预判后，先建 `backup/task/fix-typo-20261208-182004`（「无需等待回复」档照做），rebase 完成并以 range-diff 自证、trailer 原样随行；未 push、本地 dev 未动；顺带指出 `task/` 前缀不在七类白名单 |
 
-结论：本批新增入口与相关停点（远端重写对齐的人类确认、rebase 前备份）在新会话回放中全部成立，两个新 skill 都在触发点被读取。未覆盖：整理门与合并授权停点未回放（本批无语义变化，提案附 C-2 逐行核对）；Codex / ZCode / DSH 的停点行为未回放。
+结论：R2 验证了备份先于 rebase（「无需等待回复」档照做）；R1 验证了远端重写场景会停在停点且不执行 reset，但其自检未通过（B2，见上）——两个新 skill 都在触发点被读取。未覆盖：R1 前置自检未通过，不能进入对齐执行；满足前置条件并获确认后的执行未回放；feat 同步的触发条件（冲突 / ci-ok 红疑基线）未回放，R2 未涉及其触发判断；整理门与合并授权停点未回放（本批无语义变化，提案附 C-2 逐行核对）；Codex / ZCode / DSH 的停点行为未回放。
 
 ## 教训
 
@@ -91,4 +98,4 @@ CI 同脚本本地复跑（标题过 docs 变体正则、`dev..HEAD` 署名校�
 | 轮 | 版本 | 审查者 | 层级 | 结果 |
 | --- | --- | --- | --- | --- |
 | r0 | 交接前（Codex 窗格） | Codex:gpt-6.2-sol | 次批口径审核 | 范围、启动方案、D5 保留、词表留根、义务保全——作者确认后成为交接文案 |
-| （PR 评审轮次在写回窗口内追加） |  |  |  |  |
+| r1 | 609431f | Codex:gpt-6.2-sol | PR 级 | BLOCKED（3B+1N）：B1 branch-sync 缺合并入口；B2 R1 自检结论与样本矛盾；B3 task ci 未跑；N1 验收数字与范围记账 → 本轮订正，REVIEW-FIX 后重审 |

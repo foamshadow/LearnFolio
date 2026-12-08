@@ -89,7 +89,7 @@ proposals/agent-confirmation-chain，毕业后取代相关条目。责任链演�
 - feat 同步 dev 仅在冲突或 ci-ok 红疑基线时进行；同步即作废 approved 需重审
 - hotfix 合回 main 并 tag 后，必须经 `backport/` 分支回流 dev，禁 cherry-pick
 - dev 的 push CI 红 = 语义冲突落地：暂停后续合入，开 `fix/` 修复或 `git revert -m 1` 回滚
-- 程序真源：`.agents/skills/branch-sync/SKILL.md`（同步 dev、hotfix 与 backport、dev push CI 红处理、release tag 打点）
+- 程序真源：`.agents/skills/branch-sync/SKILL.md`（执行合并、同步 dev、hotfix 与 backport、dev push CI 红处理、release tag 打点）
 
 ### 远端重写对齐（remote-rewrite-alignment）
 

@@ -9,6 +9,13 @@ description: 'Use when 切任务分支、把任务分支或本地 dev 同步到�
 > 合入策略、merge message、版本号与 tag、三层历史读法）在根 `AGENTS.md`「强制停点表」「分支与版本」「提交词表」；
 > 本 skill 只承载操作步骤，冲突时停点与词表以根文件为准。
 
+## 执行合并
+
+- 合并执行 `task merge`（即 `scripts/merge.sh`）：前置核验有效 `REVIEW: PASS`（target = 当前 PR head、
+  body-sha256 = 当前标题与描述）、写回完成、CI 门禁全绿，并已取得人类明确合并授权（停点「PR 合并授权」；
+  `dev → main` 由人类执行或确认）。docs squash 用 PASS 快照生成正文，code `--no-ff`、merge commit 正文为空。
+  协议与快照格式见 skill `review-protocol`，操作讲解见 `docs/guides/merge.md`；先 `--dry-run` 可演练。
+
 ## feat 同步 dev
 
 - feat 同步 dev：仅在冲突或 ci-ok 红疑基线时 `git rebase dev`；同步即作废 approved 需重审；

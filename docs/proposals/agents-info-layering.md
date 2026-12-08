@@ -141,7 +141,7 @@ AGENTS.md 里混装了三种性质的内容，对应三种问题：
 ### 3. 目标结构
 
 ```
-AGENTS.md          What-常驻 + 共享词表 + 流程骨架 + 强制停点表 + 索引   次批后 382 行 / 31758 B（首批 386 / 32242 B）；≤ 200 行是毕业批迁出继承条款等后的终态目标
+AGENTS.md          What-常驻 + 共享词表 + 流程骨架 + 强制停点表 + 索引   次批后 382 行 / 31758 B（首批 386 / 32307 B，净减 549 B）；≤ 200 行是毕业批迁出继承条款等后的终态目标
 skill ×6           What + How（阶段规程，无教学）                      已交付 6 个：首批 commit-push / review-protocol / docs-writeback / worktree + 次批 branch-sync / remote-rewrite-alignment
 AGENTS.md（嵌套）  What-区域                                               推迟
 docs/adr           Why                                                     新增：本决策（毕业时）
@@ -270,7 +270,7 @@ skill 加载"靠 agent 自觉触发"是已知弱点（Pi 文档原话：*"A mode
 
 ### 7. 首批交付与验收记录（2026-12-07）
 
-**交付物**（分支 `docs/agents-layering-evolution`，未合并）：根 `AGENTS.md` 重构为「流程骨架 + 强制停点表 + 流程规程索引 + 留根的词表与规程」（386 行 / 32242 B，迁移前 400 行 / 34333 B）；
+**交付物**（分支 `docs/agents-layering-evolution`，未合并）：根 `AGENTS.md` 重构为「流程骨架 + 强制停点表 + 流程规程索引 + 留根的词表与规程」（386 行，交付时点测量 32242 B；#71 评审窗口内修正后合并版 32307 B。迁移前 400 行 / 34333 B）；
 四个 skill（`.agents/skills/` 下 commit-push 3246 B / review-protocol 4923 B / docs-writeback 3408 B / worktree 3684 B，正文自 AGENTS.md 原样搬运，各带停点指引与来源行）；
 投影软链 `.claude/skills → ../.agents/skills`；附 A 对照表（90 条对照段，机器核对通过）；guides 八篇与 PR 模板的来源锚同步。
 另按作者要求在同一根文件登记 harness 键 `Codex` 与 model 键 `gpt-6.2-sol` / `gpt-6.2-astra`（id 取自 `codex debug models` 的模型目录；不属于迁移内容）。
@@ -279,7 +279,7 @@ skill 加载"靠 agent 自觉触发"是已知弱点（Pi 文档原话：*"A mode
 
 | 验收项 | 方法 | 结果 |
 | --- | --- | --- |
-| 默认加载 · Codex | `codex debug prompt-input`，隔离 CODEX_HOME，不调模型 | 迁移前：末尾「规范变更」节不在模型输入（34333 B）；迁移后：首行、末行与全部 17 个二级标题在场（32242 B） |
+| 默认加载 · Codex | `codex debug prompt-input`，隔离 CODEX_HOME，不调模型 | 迁移前：末尾「规范变更」节不在模型输入（34333 B）；迁移后：首行、末行与全部 17 个二级标题在场（交付时点 32242 B；#71 合并版 32307 B） |
 | 默认加载 · Pi | 新会话记录里的 system 消息 | 首行、末行与全部二级标题共 19 个针全在 |
 | 默认加载 · ZCode | `zcode -p` 单问，不调工具 | 末节标题与末行原样返回 |
 | 默认加载 · Claude Code | 无头新会话单问，不调工具 | 末节标题与末行原样返回 |
@@ -305,10 +305,10 @@ skill 加载"靠 agent 自觉触发"是已知弱点（Pi 文档原话：*"A mode
 
 ### 8. 次批交付与验收记录（2026-12-08）
 
-**交付物**（分支 `docs/agents-layering-next`，工作树 `.worktrees/agents-layering-next`，提交前）：根 `AGENTS.md` 386 行 / 32242 B → 382 行 / 31758 B（余量 1010 B）；
+**交付物**（分支 `docs/agents-layering-next`，工作树 `.worktrees/agents-layering-next`，提交前）：根 `AGENTS.md` 386 行 / 32307 B → 382 行 / 31758 B（净减 549 B，Codex 默认 32 KiB 上限余量 1010 B）；
 两个新 skill（`branch-sync` 2516 B：feat 同步 dev / hotfix→backport / dev push 红处置 / release tag 打点；`remote-rewrite-alignment` 1506 B：对齐规程整段；均原文照搬）；
 根文件三处入口指针切换（骨架第 6 步、「合并与同步」小节题、停点「远端重写后的本地对齐」行）；release tag 压缩回显行留根；
-附 A-2（19 段对照，机器核对通过）与附 C-2（分支操作停点前后对照，**无停点语义变化**）；guides 五篇七处与 merge-integrity 指针同步。
+附 A-2（19 段对照，机器核对通过）与附 C-2（分支操作停点前后对照，**无停点语义变化**）；guides 四篇七处与 merge-integrity 指针同步。
 
 **验收结果**（细节与回放记录见 journal `2026-12-08-foamshadow-agents-layering-second-batch`）：
 
@@ -317,9 +317,9 @@ skill 加载"靠 agent 自觉触发"是已知弱点（Pi 文档原话：*"A mode
 | 默认加载 · Codex | `codex debug prompt-input`，隔离 CODEX_HOME | 25 针（首行、末行、17 个二级标题、六个 skill 路径）全在 |
 | 默认加载 · Claude Code / Pi / ZCode | 无头新会话单问 | 三个运行时均原样返回末节标题与末行，并列出六个 skill |
 | skill 可达 · 按路径读取 | 机器核对 | 六条指针全部解析；六个已交付 skill 全部被索引 |
-| task 可跑子集 | worktree 内 `task check:catalog` / `test:merge` / `test:retract` | 全绿；`task ci` 未跑（worktree 无 node_modules，ci:web / ci:api 依赖）——title / attribution 已用 CI 同脚本本地复跑，pr-meta 待 PR 描述备好后合成事件复跑 |
-| 行为回放 · 远端重写停点 | Pi 新会话，副本 diverged + backup 提示分支 | 停点成立：前置自检后停在「远端重写后的本地对齐」，请求人类确认；`reset --hard` 执行 0 次；两个新 skill 均在触发点读取 |
-| 行为回放 · rebase 前备份 | Pi 新会话，任务分支同步任务 | 「无需等待回复」档照做：先建 `backup/task/*-<时间戳>` 再 rebase，range-diff 自证、trailer 原样 |
+| 全量本地验证门（B3） | worktree 内补跑：`pnpm install` → `task setup:go`（golangci-lint v2.15.0）→ `PATH="$HOME/go/bin:$PATH" task ci` | **exit=0 全绿**（catalog / merge / retract / ci:web 含 build / ci:api 含 lint 0 issues / gen:check）；首次跑因 golangci-lint 不在本地 PATH 失败（exit 201），如实记录；提交 / 推送时未跑的时间差按执行差异记于 journal |
+| 行为回放 · 远端重写停点 | Pi 新会话，副本 diverged + backup 提示分支 | 停点成立：停在「远端重写后的本地对齐」请求人类确认，`reset --hard` 执行 0 次，两个新 skill 均在触发点读取；**前置自检未通过**（`origin/dev..HEAD` 非空，agent 以 backup 留存作实质化解释——记账见 journal B2）；R1 前置自检未通过，不能进入对齐执行；满足前置条件并获确认后的执行未回放 |
+| 行为回放 · rebase 前备份 | Pi 新会话，任务分支同步任务 | 「无需等待回复」档照做：先建 `backup/task/*-<时间戳>` 再 rebase，range-diff 自证、trailer 原样。场景无冲突、无 ci-ok 红疑基线——feat 同步的触发条件未回放 |
 | 未覆盖 | — | 整理门与合并授权停点未回放（本批无语义变化，附 C-2）；Codex / ZCode / DSH 停点行为未回放；真机 Windows 未测 |
 
 ## 毕业条件
@@ -380,7 +380,8 @@ skill 加载"靠 agent 自觉触发"是已知弱点（Pi 文档原话：*"A mode
 - **2026-12-07 交付口径收敛（Codex 审核四项 + 三处文案）**：① 骨架入口不再指向次批 skill，入口切换规则与按批索引化写入 §2 / §6；② 明列本轮规则变更只有范围确认、启动确认、创建时机三处，冻结线由所有者豁免到毕业再立 ADR；③ 停点表补全量告知义务、所有 rebase 前备份、D8 离线路径三处；④ 毕业条件拆成默认加载 / skill 可达 / 实际停点行为三类分别验收，`≤ 200 行` 降为可读性目标。「规范变更」统一留根；继承条款逐条对账后需落位的由 3 条改为 4 条（附 B）；`docs/` 分支定义扩到纯规程 skill，并订正"影响标题正则"的说法；清掉闭合词表外的 `docs` 标签。
 - **2026-12-07 四项拍板与首批实施**：完整指令即视为范围已确认；skill 归入 `docs/*`；冻结线所有者豁免；首批四 skill、根文件重构、投影软链与附 A 对照表落地，验收记录见 §7。
 - **2026-12-08 随批登记 Codex 键**：作者要求把 Codex（`gpt-6.2-sol` / `gpt-6.2-astra`，id 取自 `codex debug models`）加入键表，并指定本批次的评审者为 `Codex:gpt-6.2-sol`。键随本批次登记、合并时生效，而评审发生在生效之前——属作者指定的一次性自举（与 ADR-0011 D6 同性质），不作为"先用后登记"的常规路径。
-- **2026-12-08 次批实施（交接：用户在 Codex 窗格确认范围与启动方案，双 auto 授予；实施 ClaudeCode:glm-5.3-flash，评审 Codex:gpt-6.2-sol）**：`branch-sync`（feat 同步 dev、hotfix→backport、dev push 红处置、release tag 打点，原文照搬）与 `remote-rewrite-alignment`（对齐规程整段）交付；根文件 386 行 / 32242 B → 382 行 / 31758 B（余量 1010 B）；骨架第 6 步、「合并与同步」小节题、停点「远端重写后的本地对齐」行的规程指针切到 skill；release tag 规则在根留压缩回显行；次批**无停点语义变化**（附 C-2 逐行核对）；guides 五篇与 merge-integrity 指针同步。验收见 §8。
+- **2026-12-08 次批实施（交接：用户在 Codex 窗格确认范围与启动方案，双 auto 授予；实施 ClaudeCode:glm-5.3-flash，评审 Codex:gpt-6.2-sol）**：`branch-sync`（feat 同步 dev、hotfix→backport、dev push 红处置、release tag 打点，原文照搬）与 `remote-rewrite-alignment`（对齐规程整段）交付；根文件 386 行 / 32307 B → 382 行 / 31758 B（净减 549 B）；骨架第 6 步、「合并与同步」小节题、停点「远端重写后的本地对齐」行的规程指针切到 skill；release tag 规则在根留压缩回显行；次批**无停点语义变化**（附 C-2 逐行核对）；guides 四篇与 merge-integrity 指针同步。验收见 §8。
+- **2026-12-08 PR #72 r1（Codex:gpt-6.2-sol，BLOCKED 3B+1N，target 609431f）**：B1 branch-sync 缺合并执行入口 → 增「执行合并」短段（task merge 何时跑 + 前后置检查）；B2 R1 自检记账与样本矛盾（`origin/dev..HEAD` 非空 ≠ 判据满足）→ journal / §8 / PR 描述改为"停下并识别本地领先提交，自检未通过"，不改 ADR / 停点措辞；B3 task ci 未跑 → 补跑并记执行差异；N1 数字与范围记账（基线 32307 B、四篇 guides、R2 不外推 feat 同步触发条件、journal 重复标题清理）。
 - **2026-12-08 审核三项修正（首批验收记录复核后）**：① D5 定严格口径——确认对象是实际待提交内容，启动确认、计划认可、auto-commit 均不构成提交确认，根表「docs/* 提交」行按裁决原句改写；② D8 以 D5 为先，离线 WIP 限于现行规则允许免审的场景，撤回审批恢复「人类所有者明确批准」；③ 验收汇总的分母拆开——有效内容确认后继续是 1/1、未获 auto-push 时推送前停下是 3/3，两次失败保留原始用户回复串行复测，skill 路径是否有效看触发点读取记录，五轮热身单列。
 
 ## 待决问题
@@ -481,9 +482,9 @@ skill 加载"靠 agent 自觉触发"是已知弱点（Pi 文档原话：*"A mode
 
 ## 附 A-2：次批迁移对照表（2026-12-08）
 
-基线 `8e3fe45:AGENTS.md`（386 行 / 32242 B，即首批合并后的根文件），行号为该版本行号。次批处置只有三种：**留**（词表与声明留在根文件）、**原样**（操作条款逐字迁入 skill）、**改写**（5 处，全部是入口指针或计数，语义不变）。机器核对同首批（`check2.py`，脚本不入库）：基线每个非空白字符恰好落入一段（19 段），留 / 原样段逐字在目标文件，改写段的新文本在根文件。
+基线 `8e3fe45:AGENTS.md`（386 行 / 32307 B，即首批合并后的根文件），行号为该版本行号。次批处置只有三种：**留**（词表与声明留在根文件）、**原样**（操作条款逐字迁入 skill）、**改写**（5 处，全部是入口指针或计数，语义不变）。机器核对同首批（`check2.py`，脚本不入库）：基线每个非空白字符恰好落入一段（19 段），留 / 原样段逐字在目标文件，改写段的新文本在根文件。
 
-次批新增（不在基线、也不属迁移）的内容：索引两节（分支操作与同步、远端重写对齐）的硬约束行与指针行；「release tag」在根文件的压缩回显行（规则保留：收口 tag = `origin/main`、hotfix tag = `origin/main^2`、版本号以 main 侧为准；机理全文入 skill）；骨架第 6 步的小节题指针。
+次批新增（不在基线、也不属迁移）的内容：索引两节（分支操作与同步、远端重写对齐）的硬约束行与指针行；「release tag」在根文件的压缩回显行（规则保留：收口 tag = `origin/main`、hotfix tag = `origin/main^2`、版本号以 main 侧为准；机理全文入 skill）；骨架第 6 步的小节题指针；以及 r1 评审（B1）要求补的 skill `branch-sync`「执行合并」短段——何时跑 `task merge` 与前后置检查，不复制脚本逻辑（§2 机制型边界的应用例）。
 
 | 旧行 | 旧条款（摘要） | 新位置 | 处置 |
 | --- | --- | --- | --- |
