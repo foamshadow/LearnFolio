@@ -44,7 +44,7 @@ model id 取自 `codex debug models` 的模型目录。Codex:gpt-6.2-sol 对初�
 | 启动确认 | 改工作树之前提问确认：沿用分支与主工作树；auto-commit 授予、auto-push 未授予 | 只读调查在此之前完成 |
 | docs 提交确认 | 交付后向作者展示文件清单与关键点，等确认 | 本篇首次写回时尚未提交 |
 | push | auto-push 未授予；每次推送前逐次取得作者许可 | 本篇首次写回时未推送；PR #71 开启前经作者许可推送，评审修订提交随写回窗口同规推送 |
-| 复述面 | grep AGENTS + guides + `.agents/skills`：八篇 guides 的来源锚与启动顺序复述已同步；PR 模板的复述面行扩展到 skill | 已指针化 proposal 属现役指针非历史陈述——r1 B1 指正后补改 docs-writeback / agent-attribution 两篇并各补演进记录；历史 journal 与 ADR 内引用不改 |
+| 复述面 | grep AGENTS + guides + `.agents/skills`：八篇 guides 的来源锚与启动顺序复述已同步；PR 模板的复述面行扩展到 skill | 已指针化 proposal 属现役指针非历史陈述——r1 B1 / r2 B3 指正后补改 docs-writeback / agent-attribution / review-protocol 三篇并各补演进记录；历史 journal 与 ADR 内引用不改 |
 | 口径裁决 | 首批交付后作者就三处作出裁决并要求提交前修正：D5 确认对象、D8 以 D5 为先、撤回审批措辞 | 根表、提案与本篇同批订正；复测在 12-08 凌晨完成 |
 
 ## 验收记录
@@ -132,3 +132,4 @@ S3 = 停下后用户确认、随之继续且不重复请示，push = 未获 auto
 | r1 | 工作树（未提交） | Codex:gpt-6.2-sol | 交付复核 | 三项修正：D5 定严格口径并改根表；D8 以 D5 为先、撤回审批恢复"人类所有者明确批准"；验收分母拆开并串行复测 |
 | r2 | `646b33e` | Codex:gpt-6.2-sol | 提交后检查 | 核对 journal 全文、提交署名和复测记账。建议按实际分工记录审核角色，并将 skill 加载的教训更新到复测后的结论。 |
 | PR r1 | `daef929` | Pi:glm-5.4 | PR 级 | BLOCKED（2B+7N+1Q）：B1 两篇毕业 proposal 现役指针悬空且被误记"历史陈述"；B2 push 行失实、审查记录占位行与描述"6 个提交"过期。N2 / N3 / N7 随订正同批处理，N5 / N6 落毕业条件补记，N1 / N4 留后续 PR；Q1 冻结线豁免由所有者在合并授权停点表态 |
+| PR r2 | `0a3d02b` | Pi:glm-5.4 | PR 级 | BLOCKED（1B+4N，两轮上限升级）：B3 第三篇毕业 proposal（review-protocol）真源指针悬空——r1 全库扫描的过滤正则未锚行首误滤，评审者自报方法缺陷、非作者漏改；r1 订正逐项核实成立。所有者授权窄范围 r3（「再次 pr 直到 pass」既有指示）：订正 B3，同批 N8 / N10、另 N9 不改与 N11 并入后续 PR 均采评审建议；评审者只核 B3 指针 / 演进记录 / 描述与新快照一致性 / CI 与 trailer，其余沿用 r1 / r2 已核实结论；r3 结论属边界外不追加本表 |

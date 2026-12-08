@@ -384,7 +384,8 @@ skill 加载"靠 agent 自觉触发"是已知弱点（Pi 文档原话：*"A mode
 | --- | --- | --- | --- |
 | L1 | # AGENTS.md | AGENTS 标题 | 留 |
 | L3 | 本文件是 LearnFolio 仓库的规范唯一真源，对所有… | AGENTS 文件头定位句 | 改写 |
-| L4–7 | 修改本文件必须走 PR（见"规范变更"）。 等 2 段 | AGENTS 文件头 | 留 |
+| L4 | 修改本文件必须走 PR（见"规范变更"）。 | AGENTS 文件头 | 留 |
+| L6–7 | > 渐进补入：…t2 已补…；t3 已补提交纪律的 lefthook 配置行（钩子实现见…） | AGENTS 文件头 | 改写（t3 行随批改指「工具版本 · 本地钩子与 lefthook 配置纪律」） |
 | L9–17 | ## 仓库身份 - 仓库：github.com/foams… | AGENTS「仓库身份」原位 | 留 |
 | L19–23 | ## 工具链边界 - Node 侧（apps/web、pa… | AGENTS「工具链边界」原位 | 留 |
 | L25–44 | ## 文档体系（docs/）- 六类：specs/（受控：… | AGENTS「文档体系」原位 | 留 |
