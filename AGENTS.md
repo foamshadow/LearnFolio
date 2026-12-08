@@ -4,7 +4,7 @@
 修改本文件必须走 PR（见"规范变更"）。
 
 > 渐进补入：本初版只含建仓即生效的规则。t2 已补"Go 分层纪律 / 契约与生成物 / 工具版本"；
-> t3 已补提交纪律的 lefthook 配置行（钩子实现见 `lefthook.yml` 与 `scripts/hooks/commit-msg.sh`）。
+> t3 已补 lefthook 本地钩子（配置纪律见「工具版本 · 本地钩子与 lefthook 配置纪律」；钩子实现见 `lefthook.yml` 与 `scripts/hooks/commit-msg.sh`）。
 
 > 分层试点（docs/proposals/agents-info-layering，2026-12-07 首批）：提交与推送、评审、文档写回、多工作树四类规程的
 > 操作步骤以 `.agents/skills/` 下的项目 skill 为真源，本文只留其硬约束与指针；其余规程仍在本文。

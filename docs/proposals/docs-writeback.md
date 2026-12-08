@@ -5,16 +5,17 @@ date: 2026-11-22
 status: adopted
 tags: [se-arch, se-review, tool-git]
 related: [ADR-0006, ADR-0011, docs/proposals/task-lifecycle-gates.md]
-adopted-as: "ADR-0013（事件边界/二值判定/预先性记录/journal 写回与审查记账）+ AGENTS「文档写回」条款（清单 1/2、learning 例外、时点锚、终态就位）+ AGENTS 历史美观总纲与面板注记（毕业批对拍新增，见演进记录）+ journal _template.md 审查记录表 + PR 描述模板自查区 + README 决策线行 + git-workflow / doc-system 同步"
+adopted-as: "ADR-0013（事件边界/二值判定/预先性记录/journal 写回与审查记账）+ AGENTS「文档写回」索引条款与 .agents/skills/docs-writeback/SKILL.md（清单 1/2、learning 例外、时点锚、终态就位；操作细则 2026-12-08 随分层首批迁 skill，见演进记录）+ AGENTS 历史美观总纲与面板注记（毕业批对拍新增，见演进记录）+ journal _template.md 审查记录表 + PR 描述模板自查区 + README 决策线行 + git-workflow / doc-system 同步"
 ---
 
 # docs 写回触发与收口清单（proposal）
 
 > **已毕业**（2026-11-22）：决策级落 **ADR-0013**（journal 写回与审查记账：
-> 事件边界、二值判定、预先性记录），操作级落 **AGENTS「文档写回」条款**
-> （清单 1/2、learning 成员自主例外、时点锚、终态就位）；配套落点 = journal
-> `_template.md` 审查记录表 + PR 描述模板自查区 + README 决策线行。
-> **真源以 ADR-0013 与 AGENTS 为准**，本文件不再维护。
+> 事件边界、二值判定、预先性记录），操作级细则落 **AGENTS「文档写回」索引
+> 条款 + `.agents/skills/docs-writeback/SKILL.md`**（清单 1/2、learning 成员
+> 自主例外、时点锚、终态就位；2026-12-08 随 AGENTS 分层首批迁入 skill）；
+> 配套落点 = journal `_template.md` 审查记录表 + PR 描述模板自查区 + README
+> 决策线行。**真源以 ADR-0013、AGENTS 与该 skill 为准**，本文件不再维护。
 
 ## 演进记录
 
@@ -48,3 +49,7 @@ adopted-as: "ADR-0013（事件边界/二值判定/预先性记录/journal 写回
   优先级的显式化，"首要目标"系作者拍板的排序声明，不新立决策故不占 ADR）；
   AGENTS 协作闭环区「任务状态面板」注记（仓库外工具处置约定，与 Issues
   可选执行追踪层同位，操作级）。
+- 2026-12-08 随 AGENTS 分层首批（PR #71）：根文件「文档写回」节操作细则迁入
+  `.agents/skills/docs-writeback/SKILL.md`（根文件留「流程规程索引」硬约束与
+  指针），本篇 adopted-as 与正文指针同步更新——清单 1 第 3 项的自我适用
+  （PR #71 r1 B1 补记）。
