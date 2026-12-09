@@ -43,9 +43,11 @@ How（操作步骤）→ `.agents/skills/` 项目 skill。内容留根采用**�
 
 `worktree` / `commit-push` / `review-protocol` / `docs-writeback`（首批，PR #71）+
 `branch-sync` / `remote-rewrite-alignment`（次批，PR #72）。真源唯一在 `.agents/skills/`；
-Claude Code 经入库投影 `.claude/skills → ../.agents/skills`（git mode 120000）发现，
-Codex / Pi / ZCode 经项目 `.agents/skills` 自动发现；DSH 未测（按量付费，未获指派）。
-skill 的 description 即触发面，根文件流程骨架写硬触发与文件路径。
+Codex / Pi / ZCode 经项目 `.agents/skills` 自动发现。Claude Code 分列两种检出形态：
+投影软链生效时经入库投影 `.claude/skills → ../.agents/skills`（git mode 120000）自动发现；
+`core.symlinks=false` 检出（真机 Windows 实测，2026-12-09，Git 2.45.2 / Claude Code 2.1.333）
+投影落成 17 B 文本、自动发现 **0/6**，根文件六条指针读取 **6/6** 保底。DSH 未测（按量付费，
+未获指派）。skill 的 description 即触发面，根文件流程骨架写硬触发与文件路径。
 
 ### D3 分域裁决
 
@@ -94,14 +96,17 @@ skill 的 description 即触发面，根文件流程骨架写硬触发与文件�
 
 ## 后果（Consequences）
 
-- 根文件 400 行 / 34333 B（试点前）→ 382 行 / 31773 B（次批后）→ 364 行 / 30711 B
-  （毕业批继承条款解散后，Codex 32 KiB 上限余量 2057 B）；Codex 默认加载实测完整（提案 §9），六 skill 四运行时可达。
+- 根文件 400 行 / 34333 B（试点前）→ 382 行 / 31773 B（次批后）→ 364 行 / 30848 B
+  （毕业批继承条款解散后，Codex 32 KiB 上限余量 1920 B）；Codex 默认加载实测完整
+  （27 针 + 正文块整段逐字一致，最终 blob，提案 §9），六 skill 四运行时可达
+  （真机 Windows 默认检出下经指针行保底）。
 - 验收按"加载了 / 可达 / 停下了"三类分离记录（提案 §7–§9）；六个 skill 各有触发点加载实证。
 - `≤ 200 行` 是可读性目标，未硬达——共享词表留根口径下的自然体量；以 Codex 默认完整加载为硬验收。
 - skill 触发靠位置 + description，无机制强制（"启动时申请授权"是会话行为）；
   提交规范的机制兜底由 commit-msg 钩子（fail-closed）+ CI 补位双层承担，
   毕业前实证：缺 trailer 提交被钩子中止，`--no-verify` 绕过后 CI 脚本报违规。
-- 遗留：真机 Windows 未测（Linux 模拟通过——`core.symlinks=false` 检出下投影落成 17 B 文本文件，
-  六条根指针解析保底）；DSH 的发现与停点行为未测；Codex / ZCode / DSH 停点行为未回放。
+- 遗留：真机 Windows 的软链检出（`core.symlinks=true`）与交互式 TTY 未测——默认降级场景已实测通过
+  （`core.symlinks=false`：自动发现 0/6、根指针读取 6/6，2026-12-09 真机；Linux 模拟结论一致）；
+  DSH 的发现与停点行为未测；Codex / ZCode / DSH 停点行为未回放。
 - 继承条款复写层随毕业批解散（义务落位于根文件各自然节），来源判据与不取清单保留在 ADR-0008；
   解散不推翻其决策，仅承载形态变化（ADR-0008 变更记录同批登记）。
