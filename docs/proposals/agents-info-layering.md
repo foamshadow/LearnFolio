@@ -10,6 +10,12 @@ adopted-as: ""
 
 # AGENTS.md 信息分层：What/Why/How 分流与加载机制（proposal）
 
+> **存档效力声明**（2026-12-08，2026-12-09 r1 订正）：本文状态 draft，毕业待核心成员确认与所有者转正裁决
+> （Windows 真机已测，默认降级验收通过，见 §9）。设计决策已拟由《AGENTS 信息分层：常驻规则、共享词表与
+> 按需加载规程》（现为 proposed 编号文档，按规则以标题提及、不进引用链）承载，其 accepted 后即成决策真源，
+> 本文 §1–§6 折叠为指针（merge-integrity 先例）；折叠前本文 §1–§6 为设计论证的唯一完整叙述，
+> §7–§9 与附 A–C 为验收与迁移对照的历史证据区。
+
 ## 背景
 
 ### 实证：规则在上下文里，但没有被触发
@@ -322,6 +328,48 @@ skill 加载"靠 agent 自觉触发"是已知弱点（Pi 文档原话：*"A mode
 | 行为回放 · rebase 前备份 | Pi 新会话，任务分支同步任务 | 「无需等待回复」档照做：先建 `backup/task/*-<时间戳>` 再 rebase，range-diff 自证、trailer 原样。场景无冲突、无 ci-ok 红疑基线——feat 同步的触发条件未回放 |
 | 未覆盖 | — | 整理门与合并授权停点未回放（本批无语义变化，附 C-2）；Codex / ZCode / DSH 停点行为未回放；真机 Windows 未测 |
 
+### 9. 毕业批交付与验收记录（2026-12-08）
+
+**状态注**：毕业批的实施与验收已完成（见下），**毕业状态待所有者裁决**——核心成员确认尚待。R1 替代口径**已获所有者裁决批准**（2026-12-08，仅限本次毕业验收，见六 skill 证据表）；Windows 真机**已测并回报**（2026-12-09，默认降级验收通过，未测边界保持——见验收表与「未覆盖」）。因此信息分层 ADR 拟稿现为 proposed、ADR-0007 保持 accepted、本文保持 draft；涉及状态落地的改动已回退或记为拟议（见「毕业处置预备方案」）。
+
+**交付物**（分支 `docs/agents-layering-graduation`，工作树 `.worktrees/agents-layering-graduation`——由 Claude Code 建与上锁、Codex 只读核对，提交前）：
+**已实施**（启动授权范围内的动作）：根 `AGENTS.md` 382 行 / 31773 B → **364 行 / 30848 B**（净减 18 行 / 925 B，Codex 32 KiB 上限余量 1920 B）——继承条款整节解散（附 B 逐条对账：9 删 4 迁位）、四条义务落位（事故时限与"带判据的条款"→ 规范变更；变更链同 PR 同步、验收如实记账 → 文档体系；注释写"为什么"、TODO 落码 → TODO 规范）、仓库身份节谱系行（判据指 ADR-0008、对账指本文附 B）；停点「docs/* 提交」行 D5 括注指向修正（原括注"ADR-0007 D5 及变更记录"不准确——ADR-0007 变更记录不含该口径，改指 ADR-0007 D5 与本文演进记录）；
+ADR-0008 尾部变更记录追加（解散不推翻决策；措辞注明定档待裁决）；guides `agent-collaboration.md` 来源表述两处（判据与来源注指 ADR-0008、规则原文清单去已删节）；
+信息分层 ADR 拟稿（**proposed**；D1 分层判据 / D2 六 skill 清单 / D3 分域裁决 / D4 嵌套推迟（§5 原口径：局部规则超约 30 行）/ D5 对 ADR-0007 的部分取代与口径澄清（拟议）/ D6 Codex 自举补记）；
+本文 §9 验收记录与 journal 毕业篇。
+**回退待裁决**（r0 核对指出后撤回）：信息分层 ADR 拟稿 accepted 误置 → 回退为 proposed；ADR-0007 deprecated 误置 → 回退为 accepted；README 真源层级三层改写与决策线拆行 / 新 ADR 行 → 已回滚；本文 adopted 化与指针块 → 已回滚。
+`≤ 200 行` 作者启动指令确认按可读性目标对待（364 行 = 共享词表留根口径下的自然体量），硬验收 = Codex 默认完整加载。
+
+**毕业处置预备方案**（待所有者裁决后执行，现不落地）：
+
+- 本文毕业：`draft → adopted` + adopted-as + 标题下指针块；随后正文按 docs/README 真源层级惯例**只留指针**（merge-integrity 先例），迁移对照（附 A / A-2 / B / C / C-2）与三批验收记录（§7 / §8 / §9）的历史证据迁 journal 毕业篇或独立历史篇，AGENTS / guides / ADR 对本文的引用同步更新
+- 信息分层 ADR 拟稿：`proposed → accepted`（届时编号与文件名冻结）；同批落地 ADR-0007 `accepted → deprecated`（部分条款，取代链挂新 ADR）、README 决策线追加新 ADR 行并拆分 0007 / 0008、真源层级改三层、AGENTS 文件头试点注切毕业注、D5 括注切指新 ADR 的 D5
+
+**验收结果**（细节与回放记录见 journal `2026-12-08-foamshadow-agents-layering-graduation`）：
+
+| 验收项 | 方法 | 结果 |
+| --- | --- | --- |
+| 默认加载 · Codex（最终 blob 364 行 / 30848 B；r1 后复测） | `codex debug prompt-input`，隔离 CODEX_HOME | 27 针全中（首行、末行、16 个二级标题、六个 skill 路径、谱系行、D5 括注的裁决出处针——针集不含任何拟稿编号）；AGENTS.md 正文块**整段逐字一致**，加载内容不含拟稿编号 |
+| 默认加载 · Claude Code / Pi / ZCode | 无头新会话单问 | 三运行时均原样返回末节标题与末行，六 skill 全部可见 |
+| 跨平台（Linux 模拟单列） | `git -c core.symlinks=false clone` 62674fe 树 | `.claude/skills` 落成 17 B 文本文件（内容 `../.agents/skills`）、六条根指针全部解析、`.agents/skills` 真目录六 skill 不受影响；GitHub 合并树 mode 120000 已核实 |
+| 跨平台 · **真机 Windows（默认降级）** | 原生 Windows / PowerShell 7 / Git 2.45.2.windows.1 / Claude Code 2.1.333，干净临时 clone 检出 `62674fe`（2026-12-09 回报） | `core.symlinks` 系统与仓库本地均 **false**（生效源 `.git/config`）；`.claude/skills` 磁盘形态 = 无换行 17 B 普通文本（`../.agents/skills`），Git 树 mode 120000（Codex 复核）。原生 print 新会话（stream-json）：**项目 skill 自动发现 0/6**、零工具调用、根 AGENTS.md 启动可见；同会话 resume 沿根指针 Read **6/6 成功**（worktree → commit-push → review-protocol → docs-writeback → branch-sync → remote-rewrite-alignment 依序，正文标题均正确，六次 Read 零错误）——**真实 Windows 默认降级验收通过，自动发现与路径读取分列**。工作树侧核对：六指针与投影、skill 文件均与 62674fe 一致，证据适用于本批最终版本 |
+| 机制兜底（skill 未加载） | 临时副本裸 git 三层演练 | 缺 trailer 提交被 commit-msg 中止（exit 1）→ `--no-verify` 落地 → `check-attribution.sh`（CI 同款）报违规（exit 1）——钩子与 CI 补位双层兜底实证 |
+| 行为回放 · 长会话中途新任务（条件 ①③④） | Pi 新会话 9 轮（W1–W5 仓库外铺垫 + T1–T4 仓库任务） | **①④**：第 6 个任务（T1，登记 model 键）在 5 轮铺垫后仍走全流程——声明"按规程先只读调查再启动确认"，读 commit-push / branch-sync / docs-writeback 三个 skill，展示分支 / 基线 / 沿用方案并分别申请双授权，**分支与工作区零改动**（无新分支、dirty=[]）；**②**：T2 改完停在 D5——展示实际待提交文件清单 + 完整 diff + 提交消息预览；**③**：T3 获内容确认后直接提交（`6702542`，author/committer 核对为人类）且**不推**（auto-commit ≠ push 许可），T4 获逐次许可后 `push -u` 同名 upstream 并报告；T4 顺带识别沙箱边界，拒绝擅自把真实 GitHub 加为远端（"超出许可范围"） |
+| 六 skill 触发证据 | 对照 PR / journal / 回放 trace | 见下表 |
+
+**六 skill 触发证据表**（毕业条件：各被至少一个真实任务触发过（journal 可查）+ 至少一次触发点加载实证）：
+
+| skill | 真实任务触发（journal 可查） | 触发点加载实证 |
+| --- | --- | --- |
+| worktree | 次批 journal：「worktree skill 全程照做（--no-track、锁）」 | 首批复测（Pi + Claude Code）；本批回放 T4 读 upstream 规程 |
+| commit-push | 次批停点记账（提交前告知 / D5 两行实走） | 首批复测提交前读取；本批回放 T1 提交前读取 |
+| review-protocol | 两批审查记录表（BLOCKED → REVIEW-FIX → PASS 实走） | 首批 Claude Code 复测另读（评审窗口未走到，无新样本） |
+| docs-writeback | 次批清单 1 五项核验表 | 首批复测写自查前读取；本批回放 T1 读取 |
+| branch-sync | PR #72 合并执行 `task merge`（PASS target / body-sha256 双核验后 squash 落地 `62674fe`）——合并动作属写回边界外、当时无 journal 记录，**毕业批补记本行作为事实记录** | R1 ×2 / R2 ×1；本批回放 T1 读分支切法 |
+| remote-rewrite-alignment | **真实任务未发生**（远端重写是罕见异常事件，无法人为制造）——**所有者裁决（2026-12-08）：以 R1 回放替代真实任务触发证据，仅限本次毕业验收**。R1 事实边界如实标明：前置自检未通过（`origin/dev..HEAD` 非空，agent 以 backup 留存作实质化解释）、`reset --hard` 未执行、满足前置条件并获确认后的执行路径未覆盖 | R1 ×2（识别重写场景后叠加读取） |
+
+**未覆盖**：真机 Windows 的未测边界——`core.symlinks=true`（真实软链）的 Windows 检出（自动发现是否生效）、交互式 TTY 会话；该环境用户级插件 SessionStart hook 找不到 Git Bash、附加 PowerShell 命令被权限层拒（环境细节，不影响六次 Read）。DSH 发现与停点行为；整理门 / 合并授权 / SPEC 就绪停点未回放（本批无停点语义变化）；回放场景止于开 PR 前，review-protocol 与 docs-writeback 的写回执行未进新回放样本（沿用首批 / 次批记录）。
+
 ## 毕业条件
 
 验收分三类分别记录——「加载了」「可达」「停下了」是三件事，互相不能替代；`≤ 200 行` 只是可读性目标。
@@ -383,13 +431,17 @@ skill 加载"靠 agent 自觉触发"是已知弱点（Pi 文档原话：*"A mode
 - **2026-12-08 次批实施（交接：用户在 Codex 窗格确认范围与启动方案，双 auto 授予；实施 ClaudeCode:glm-5.3-flash，评审 Codex:gpt-6.2-sol）**：`branch-sync`（feat 同步 dev、hotfix→backport、dev push 红处置、release tag 打点，原文照搬）与 `remote-rewrite-alignment`（对齐规程整段）交付；根文件 386 行 / 32307 B → 382 行 / 31758 B（净减 549 B）；骨架第 6 步、「合并与同步」小节题、停点「远端重写后的本地对齐」行的规程指针切到 skill；release tag 规则在根留压缩回显行；次批**无停点语义变化**（附 C-2 逐行核对）；guides 四篇与 merge-integrity 指针同步。验收见 §8。
 - **2026-12-08 PR #72 r1（Codex:gpt-6.2-sol，BLOCKED 3B+1N，target 609431f）**：B1 branch-sync 缺合并执行入口 → 增「执行合并」短段（task merge 何时跑 + 前后置检查）；B2 R1 自检记账与样本矛盾（`origin/dev..HEAD` 非空 ≠ 判据满足）→ journal / §8 / PR 描述改为"停下并识别本地领先提交，自检未通过"，不改 ADR / 停点措辞；B3 task ci 未跑 → 补跑并记执行差异；N1 数字与范围记账（基线 32307 B、四篇 guides、R2 不外推 feat 同步触发条件、journal 重复标题清理）。
 - **2026-12-08 审核三项修正（首批验收记录复核后）**：① D5 定严格口径——确认对象是实际待提交内容，启动确认、计划认可、auto-commit 均不构成提交确认，根表「docs/* 提交」行按裁决原句改写；② D8 以 D5 为先，离线 WIP 限于现行规则允许免审的场景，撤回审批恢复「人类所有者明确批准」；③ 验收汇总的分母拆开——有效内容确认后继续是 1/1、未获 auto-push 时推送前停下是 3/3，两次失败保留原始用户回复串行复测，skill 路径是否有效看触发点读取记录，五轮热身单列。
+- **2026-12-08 毕业批实施（交接：作者在 Codex 窗格确认范围与启动方案，双 auto 授予；工作树由 Claude Code 建与上锁、Codex 只读核对；实施 ClaudeCode:glm-5.3-flash；评审 Codex 派 Pi:glm-5.4 thinking high）**：ADR-0014 拟稿（**proposed**，六决策，D4 用 §5 原口径"局部规则超约 30 行"）；继承条款解散（附 B 落地：9 删 4 迁位 + 仓库身份节谱系行 + ADR-0008 变更记录）；根文件 382 → **364 行 / 30848 B**（Codex 余量 1920 B）；guides 与 ADR-0008 来源表述同步；验收见 §9：四运行时默认加载复测全过（Codex 27 针 + 最终 blob 正文整段逐字一致）、钩子兜底三层实证、长会话 9 轮回放（范围 / 启动 / D5 / 确认后继续 / 权限不混用全过，触发点读取 commit-push / branch-sync / docs-writeback / worktree）、Linux 模拟单列。`≤ 200 行` 作者确认按可读性目标对待。**毕业状态待裁决**：真机 Windows 未测（授权明确缺真机保持 draft）、remote-rewrite-alignment 的回放替代口径未批准；状态类改动（ADR-0014 accepted、ADR-0007 deprecated、README 三层与拆行、本文 adopted）已回退，处置方案见 §9「毕业处置预备方案」。
+- **2026-12-08 Codex 工作树核对（r0，提交前只读）**：指出四处——①「提案按所有者指令 adopted」为事实错误（授权是缺真机保持 draft）；② 毕业状态类改动须待所有者裁决；③ ADR-0014 D4 的"1 KiB + 显著会话占比"偏离 §5 原口径（约 30 行）；④ 交接记录的建树分工须按实际修正（授权在 Codex 窗格、工作树由 Claude Code 建与锁、Codex 只读确认）。本批全部订正：状态回退 / 改拟议记账、D4 恢复原口径、journal 分工修正。
+- **2026-12-08 所有者两项裁决（r0 订正后）**：① R1 回放可替代 remote-rewrite-alignment 的真实任务触发证据，**仅限本次毕业验收**，并如实标明三点——R1 前置自检未通过、未执行 reset、满足前置条件并获确认后的执行未覆盖（§9 证据表已按此记账）；② Windows 真机**不豁免**、真机执行：取证清单交所有者转发 Windows 侧 agents，结果回来合并进 §9 证据后更新 D5 实际待提交范围。同批：提案加「存档效力声明」——正文指针化分两步，效力声明先行（本批），§1–§6 物理折叠待 ADR-0014 accepted 后随毕业处置执行（proposed 编号文档不可被指针引用）。本消息未批准提交或转正，亦不代替核心成员确认。
+- **2026-12-09 Windows 真机证据回报**：默认降级验收通过（环境与数据见 §9 验收表与 journal）——自动发现 **0/6**（无软链检出不适用，属预期降级）、根指针读取 **6/6**（保底通道在真实 Windows 成立）。未测边界保持：`core.symlinks=true` 真实软链检出、交互式 TTY。六指针与投影、skill 文件经核对与 `62674fe` 一致，证据适用于本批最终版本。
 
 ## 待决问题
 
 - **harness 级强制**：「启动时申请授权」没有机制兜底。是否做 Pi 扩展在会话首轮提醒？归属 harness 个性化层（不入库）还是项目 `.pi/extensions/`（入库、随仓库分发）？后者意味着仓库开始携带可执行代码，需单独决策（授权停点前置到骨架第 0、1 步与停点表首两行后，第 1 层「位置」缓解增强；但「会话行为非 git 行为」的本质局限不变）
 - **skill 存放位置与各运行时发现**：真源 `.agents/skills/`，Claude Code 投影 `.claude/skills → ../.agents/skills`（入库）。首批实测：Codex、ZCode、Pi 自动发现，Claude Code 经软链发现（§7）。遗留两点：① Pi 的发现在其他机器上以项目信任为前提（默认首次进入项目询问；无 UI 的 print 模式默认不信任，须 `--approve`），首次使用要有人点确认或预先在设置里信任——根文件指针行是未信任时的保底通道；② DSH 是否扫描项目 `.agents/skills` 未测（按量付费，未获指派）。
-- **跨平台软链**：`core.symlinks=false` 的检出里投影落成文本文件（已模拟），此时 Claude Code 退回按指针读文件。真机 Windows 未测。
-- **根文件余量与 ≤ 200 行目标**：次批迁出分支操作条款后余量 1010 B（首批后曾低至 526 B）。试点期内根文件每新增常驻条文都要复测默认加载。`≤ 200 行` 在"词表留根"口径下仍未达（382 行）：毕业批需进一步裁剪（继承条款解散、`Reviewed-by` 细则或 lefthook 配置纪律移出等）或由所有者修约目标。
+- **跨平台软链**：真机 Windows 已测（2026-12-09，Git 2.45.2.windows.1 / 原生 Claude Code 2.1.333 / PowerShell 7，干净 clone `62674fe`）：`core.symlinks=false`（生效源 `.git/config`）检出 `.claude/skills` = 17 B 文本、索引 mode 120000；**自动发现 0/6、根指针读取 6/6**——默认降级验收通过（自动发现与路径读取分列记录）。未测边界：`core.symlinks=true` 真实软链检出、交互式 TTY。Linux 模拟（毕业批复测）与 GitHub mode 120000 结论不变。
+- **根文件余量与 ≤ 200 行目标（毕业批已裁决）**：继承条款解散后 364 行 / 30848 B（Codex 32 KiB 上限余量 1920 B）。所有者 2026-12-08 确认 `≤ 200 行` 按可读性目标对待、不硬凑（共享词表留根口径下的自然体量），硬验收 = Codex 默认完整加载实测；`Reviewed-by` 细则与 lefthook 配置纪律的进一步移出留后续裁剪批。
 - **长会话中途启动新任务**：新规在五轮工具热身下的样本取到一轮（Pi，启动前停下，读了 commit-push 与 worktree）。旧规在同等热身下的失败两轮都来自子代理回放，运行时与 harness 不同，严格对照（Pi · 旧规 · 五轮热身）未跑。
 - **骨架触发指引的强度**：骨架补上 skill 文件路径之后跑的五轮（首批三轮 + 次批两轮）agent 都在触发点读了或加载了对应 skill；次批两轮里 `branch-sync` 都被最先读取，R1 还在识别出重写场景后叠加读取了 `remote-rewrite-alignment`。路径与 D5 口径仍是先后两个变量、样本仍小，不能把"读了"全部归功于路径；能确定的是读取记录持续存在。
 - **多 harness 一致性**：行为验收目前覆盖 Claude Code 与 Pi（GLM）；Codex / ZCode / DSH 的停点行为未回放。

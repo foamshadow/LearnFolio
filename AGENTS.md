@@ -33,7 +33,7 @@
 | 启动确认 | 范围确认后、创建任务分支或 worktree 前 | 同批展示拟用分支名、基线和工作树路径或沿用方案，分别申请 `auto-commit` 与 `auto-push`；用户确认启动方案后才创建并实施 | 两项权限独立授予、均为任务级（按确认的任务与工作树记录，可分别撤销，任务结束失效）；未授予的操作走下列逐次停点 |
 | SPEC 就绪 | 将 spec 推进到 `ready` 前 | 至少一名非作者核心成员批准 | SPEC-0001 的 bootstrap 例外随该 spec |
 | 提交前告知 | 每次提交前（含 `wip:`，与是否获 auto-commit 无关） | 无需等待回复——提交前告知：改了什么、为什么、几个（auto-commit 省等待，不省告知） | 禁止静默连续提交 |
-| `docs/*` 提交 | 每次提交前 | 展示实际待提交的文件清单和关键改动，取得用户对该批内容的明确提交确认 | 启动确认、计划认可和 `auto-commit` 均不构成提交确认（ADR-0007 D5 及变更记录）；一次确认可覆盖多个提交，超出已确认范围的改动须重新确认 |
+| `docs/*` 提交 | 每次提交前 | 展示实际待提交的文件清单和关键改动，取得用户对该批内容的明确提交确认 | 启动确认、计划认可和 `auto-commit` 均不构成提交确认（ADR-0007 D5；确认对象口径经所有者 2026-12-07 裁决，见 docs/proposals/agents-info-layering「演进记录」）；一次确认可覆盖多个提交，超出已确认范围的改动须重新确认 |
 | 其他提交 | 未获 `auto-commit` 的提交前 | 逐条取得用户审批 | `wip:` 免审批；获得 `auto-commit` 时免逐条审批 |
 | 常规 push | 未获 `auto-push` 的每次 push 前 | 取得用户对该次推送的许可 | 授权仅在本任务和本工作树内有效，可撤销；获 `auto-push` 后免逐次审批，仍须每次 push 后报告 |
 | rebase 前备份 | 任何 rebase 前（`git rebase dev` 同步与 `rebase -i` 整理均算） | 无需等待回复——rebase 前先 `git branch backup/<branch>-<时间戳>` | 无豁免 |
@@ -106,6 +106,7 @@ proposals/agent-confirmation-chain，毕业后取代相关条目。责任链演�
   apps/api 是唯一碰数据库的地方，契约生成物唯一来源是 task gen；
   docs/ 是工程文档真源，apps/api/docs/ 是契约生成物落点
 - 仓库若为 private：设 GOPRIVATE=github.com/foamshadow/*
+- 流程规则谱系：harmony-wechat / foampray 继承裁剪的判据与来源见 ADR-0008；原「继承条款」复写层已解散（信息分层毕业批，逐条对账见 docs/proposals/agents-info-layering 附 B），义务落位于各自然节
 
 ## 工具链边界
 
@@ -129,7 +130,9 @@ proposals/agent-confirmation-chain，毕业后取代相关条目。责任链演�
   可被引用，但 proposals 的 slug 一经创建即冻结（内容随便改，文件名不改）；
   废弃不删文件只改 status（目录即登记簿）
 - 方向变更 = 新编号取代链（supersedes / superseded-by，仅指直接取代者）；**部分取代只挂正向链**（旧文档标 deprecated、不填 superseded-by；反查用新文档的 supersedes）；
-  语义变更走尾部"变更记录"追加（历史不删）；验收条目 append-only（废弃划掉留槽）
+  语义变更走尾部"变更记录"追加（历史不删）；验收条目 append-only（废弃划掉留槽），
+  **如实记账**——受限 / 跳过 / 缺失都入账，不粉饰
+- **变更链同 PR 同步**：改 spec 同批改下游文档与验收
 - spec 的 ready 须至少一名非作者核心成员批准（bootstrap 例外仅 SPEC-0001，已记录于该 spec）
 - 作者键在本文档登记、永不更改、与 GitHub 用户名解耦；状态与标签词表见 docs/README.md（闭合）
 - learning 与网站内容解耦：发布 = 显式蒸馏进独立内容源（Phase 1 定），本目录不直通网站
@@ -332,6 +335,7 @@ model 键（= 官方 API id 的 kebab-case 小写；快照后缀照抄，不自�
 
 注：颜色由 IDE 的 TODO 高亮插件（如 TODO Tree）渲染，配置随 .vscode 基线分发（已随 t5 入库，PR #20）；
 语义为主、颜色为辅。进 main 的 BUG / FIXME 须关联 SPEC 编号或 issue 号。
+注释写"为什么"；TODO 落码，不留在聊天记录。
 
 ## 作者键登记
 
@@ -345,32 +349,10 @@ model 键（= 官方 API id 的 kebab-case 小写；快照后缀照抄，不自�
 
 作者键用于 docs/learning/ 一级目录与 journal 文件名（见 docs/README.md）。
 
-## 继承条款（来源：harmony-wechat / foampray，2026-11-14 裁剪）
-
-判据（ADR-0008）：工具无关 + 对 5 人团队成立 + 有消费者；每条注来源，与既有条款冲突时以既有条款为准。
-
-- 事故→制度闭环：事故当天或最近一次 PR 内，journal 记事故 + 落一条带判据的条款 + 关联 PR（H §提交纪律 / 复盘）
-- 第一父链 = 任务账本：dev 第一父链只允许任务 merge 与 docs 单提交（H §分支纪律）
-- 收口冻结 + 文档对齐核对：文档不得落后于代码，先改文档再合并（H §里程碑收口）
-- 变更链同 PR 同步：改 spec 同批改下游文档与验收（H §文档驱动）
-- 注释写"为什么"；TODO 落码，不留在聊天记录（H §注释要求）
-- 验收如实记账：受限 / 跳过 / 缺失都入账，不粉饰（H 复盘）
-- 任务收尾：日志 / 进度 / 代码一起提交（F §任务收尾检查）
-
-改写继承（按 PR 门禁）：
-
-- 提交前确认 → 双授权 + WIP 免审（ADR-0007）
-- push 凭指令 → 任务级 auto-push + 每次报告
-- 未完成不提交 → WIP 豁免、保留提交必须绿
-- docs 直推 dev → `docs/*` + squash（ADR-0005）
-- 里程碑表 + 收口 → roadmap + SPEC + 收口检查单（收口流程后续再优化）
-- 计划=事实 → 验收条目按实际勾选；执行差异记录进 journal；规格语义变化走 spec 变更记录
-
-不取：superpowers 插件链、ArkTS / DevEco 命令与单模块结构、课程语境概述、PERT 图、双 README 分工。
-
 ## 规范变更
 
-- 本文件与 `.agents/skills/**`（流程规程真源）的改动走 PR + review；事故驱动变更在 journal 记事故并关联 PR
+- 本文件与 `.agents/skills/**`（流程规程真源）的改动走 PR + review；事故驱动变更在**事故当天或最近一次 PR 内**
+  在 journal 记事故 + 落一条带判据的条款 + 关联 PR
 
 - **沉淀三问**（试错 → 文档的落位判据）：① 是过程还是结论？过程（事故 / 讨论 / 复盘 / 执行差异）→
   journal（事故须关联 PR）；结论（选型 / 规则 / 策略）→ ADR；同一事件可两者都落、用 `related` 互链。
