@@ -28,7 +28,12 @@ description: 'Use when 准备发起或回应 PR 评审（REVIEW: BLOCKED / REVIE
 
 - docs 单意图、提交数不限（ADR-0010）。
 
-- herdr 编排（proposals/herdr-collaboration，draft）：review=外部 agent 选中后才检测 herdr（`test "${HERDR_ENV:-}" = 1`，不静默检测）；在 herdr 中按该 proposal 编排——评审者席位寻址（`rv*` 命名即登记、指派名带任务号）、互传分级（commit 级会话直达 / PR 级先评论后会话提醒查收）、池化生命周期（收尾 compact + 标记清除回池）；不在 herdr 中退回人工评审。
+- 选择外部 agent 评审后，再检测 `test "${HERDR_ENV:-}" = 1`。检测失败时告知作者并回到人工评审。
+- 现行 Herdr 派发只从空闲且名称完整匹配 `^rv[0-9]*$` 的旧席位中选人，例如 `rv`
+  或 `rv2`。指派时在席位名追加任务号。commit 级结果走会话，PR 级先发正式评审评论
+  再走会话提醒。任务结束后清理上下文，将名称恢复为原席位名。
+- 演练新版派发时，按 [herdr 协作提案](../../../docs/proposals/herdr-collaboration.md)
+  发现和认领固定名称席位。现行派发排除 `rv-<harness>-<序号>` 席位，演练排除旧席位。
 
 ## commit 级评审署名（`Reviewed-by`，opt-in）
 

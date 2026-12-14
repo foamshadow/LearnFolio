@@ -361,7 +361,7 @@ gh auth status  # 应显示已登录账号
 
 gh 是合并与评审的命令行底座：`task merge` / `task retract`（`scripts/merge.sh`、`scripts/retract.sh`）用 `gh pr` API 做 PASS 快照校验与合并执行；评审者发 `REVIEW:` 状态评论、作者拉评审结论（`gh pr view --comments`）也走它。没有 gh，合并链路从 `task merge` 第一步就断——这也是它属于主线上手链而不是可选项的原因。
 
-**herdr（可选，多 agent 协作时安装）**：terminal workspace manager for AI coding agents——把终端组织成 workspace / tab / pane，识别 pane 里跑的 coding agent 并暴露 `idle` / `working` / `blocked` / `done` 生命周期状态。本仓库用它做评审编排：review=外部 agent 时，评审者席位命名（`rv*`）、互传协议与池化生命周期见 `AGENTS.md`「评审协议」的 herdr 段与 [herdr 协作编排约定](../proposals/herdr-collaboration.md)；不在 herdr 环境里时不检测、不编排，评审退回人工。
+**herdr（可选，多 agent 协作时安装）**：terminal workspace manager for AI coding agents——把终端组织成 workspace / tab / pane，识别 pane 里跑的 coding agent 并暴露 `idle` / `working` / `blocked` / `done` 生命周期状态。本仓库用它做评审编排：review=外部 agent 时，现行席位命名、互传与回收见 [评审规程](../../.agents/skills/review-protocol/SKILL.md)，固定名称席位的演练见 [herdr 协作编排提案](../proposals/herdr-collaboration.md)；不在 herdr 环境里时不检测、不编排，评审退回人工。
 
 ```bash
 # macOS（Homebrew）

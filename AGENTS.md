@@ -253,6 +253,7 @@ model 键（= 官方 API id 的 kebab-case 小写；快照后缀照抄，不自�
 | `glm-5.4` | GLM-5.4 |
 | `gpt-6.2-sol` | GPT-6.2-Sol |
 | `gpt-6.2-astra` | GPT-6.2-Astra |
+| `gpt-6.3-astra` | GPT-6.3-Astra |
 
 ### commit 级评审署名（`Reviewed-by`，opt-in）
 
