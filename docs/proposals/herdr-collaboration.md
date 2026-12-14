@@ -46,99 +46,56 @@ workspace 5 个 tab——3 个 idle pi + 2 个 working claude），评审环节�
 - 检测失败（不在 herdr 中）：报告人类——退回人工评审，或建议移入 herdr 再跑；
   不静默降级、不代选人工。
 
-### 2. 评审者标记（命名即登记）
+### 2. 席位命名与认领
 
-- **席位命名**：空闲评审者 agent 名 = `rv` + 席位序号（`rv` / `rv2` / `rv3`…）。
-  herdr 名字必须唯一（正则 `[a-z][a-z0-9_-]{0,31}`），故带序号。
-- **指派态**：rename 为 `rv<N>-<任务简写>`（如 `rv2-2t3` = SPEC-0002-t3 的评审者），
-  tab label 同步 `review:<任务简写>`。名字即指派记录，`herdr agent list` 一眼可查
-  谁在服务哪个任务。
-- **释放态**：任务收尾 rename 回席位名，tab label 回 `review`——指派标记清除，
-  rv 标识保留。
-- **可指派判据**（`herdr agent list` 三条同时满足）：名字 `rv` 前缀 + 名字无任务
-  后缀 + `agent_status: idle`。
-- 易失性接受：pane 关闭 / herdr 重启后标记消失是预期行为；跨会话审计走 PR 账本，
-  不在 herdr 侧补持久化。
+- 席位使用固定名称 `rv-<harness>-<序号>`，如 `rv-pi-01`、`rv-claude-01`、`rv-codex-01`。
+  作者根据席位名查找当前 pane，并核对运行时身份。任务标签可显示为 `review:<任务号>`。
+  模型和思考强度由席位配置提供。
+- 同一 Herdr 会话内的并发派发共用一处本地认领目录。派发端对目标席位用原子创建目录认领，
+  成功后重查 pane、运行时身份和可接单状态，再发送请求。一个席位同时只服务一个请求。
+  手工并行演练使用各自独占的席位。
+- 收到完成回执并确认会话可接单，或确认原 pane 已退出后，才释放认领。投递结果不明或 ACK
+  超时时先核对原席位。决定重派时分配新请求 ID，旧请求的晚到结果不计入本轮。
 
-### 3. 选择规则
+### 3. 评审者选择
 
-- **独立性**（AGENTS.md 评审协议的 herdr 侧落实）：排除与作者同 harness 的 pane
-  ——协议已规定 reviewer 不得与同一 commit 的 `Assisted-by` 参与者同源；claude
-  作者的对手盘默认是 pi 席位。
-- **独占**：活跃期一个评审者 pane 只服务一个任务。指派名带任务号，同名即冲突拒绝
-  ——「不跨任务复用活跃评审者」从"不建议"升格为硬规则。
-- **harness/model 偏好表**（变更走 PR）：
-
-| 场景 | 默认 | opt-in |
-| --- | --- | --- |
-| commit 级与 PR 级评审 | `Pi:glm-5.4` | `DSH:deepseek-v4.1-flash-1017`（任务启动时手动指定才用——API 按量付费） |
-| 作者为 Pi 的任务 | `ClaudeCode:glm-5.3-flash`（同 GLM plan 额度；异 harness，满足互审约束） | 同上 |
-
-- **兜底**：独立性排除后偏好表无合规默认（作者为 ClaudeCode 且 Pi 席位全忙按
-  §5 新建即可；作者为未登记 harness 等未来组合）→ **停：升级人类指定**，不静默
-  降级、不代选。
+- 按成员实际可用的 harness 和模型、对改动的评审能力、额外成本选择候选人。并列候选优先
+  不同 AI 系列、不同模型、不同 harness、不同思考强度。异源程度是偏好，系列未知时保留未知。
+  现行 commit 互审仍遵守 ADR-0011 对 `Assisted-by` 参与者的约束。
+- 按量计费候选由使用者选择。没有合适席位时，可按可用配置新建会话，或请人决定如何评审。
 
 ### 4. 互传协议
 
-通道细节（`agent prompt` / `agent read` / `--wait` 语义等）引用 herdr skill，此处
-只定协议层：
+正常路径只有三条会话消息。通道细节以本机 `herdr --skill` 与 CLI 帮助为准。
 
-- **载荷**：评审请求只含锚点（任务号、评审层级、对象描述）+ **回传地址**（作者
-  pane 的 agent 名——评审者结论与提醒的投递目标；作者 pane 按既有习惯命名即可，
-  唯一性由 herdr 保证）+ 输出协议要求（评审协议
-  状态机文本格式；**快照行顶格要求随载荷显式传递**——协议只约束内容，机器解析
-  约束（merge.sh `startswith` 逐行提取，行首不得带列表标记）必须在载荷里写明，
-  不依赖评审者排版习惯）；**评审对象不走会话传**，评审者自取——commit 级读共享工作树
-  `git diff --staged`（作者 stage 后发起），PR 级 `gh pr diff N` + PR 描述。
-- **commit 级 = 会话直达**：评审结论以协议文本 `agent prompt <作者名>` 直发作者会话；
-  持久账本 = commit trailer `Reviewed-by`（评审协议已有），直达内容不做第二真源。
-- **PR 级 = 先评论后会话提醒**：评审者先发 PR 评论（`REVIEW: BLOCKED/PASS` +
-  target sha + body-sha256），再直发作者一条短提醒（如
-  `PR #N 收到评审：REVIEW: BLOCKED（4B+2N），请查收`）；作者 `gh pr view --comments`
-  拉全文。持久账本 = PR 评论。
-- **超长内容兜底**：落临时文件、报路径（herdr skill 既有 fallback）。
-- **等待策略**：发出用 `agent prompt --wait`；长任务不等轮次间隙的瞬态 idle
-  （`--until idle` 会被骗过，2026-11-20 实测）——可靠完成信号 = 评审者主动回传。
-- **DSH 降级通道**：dsh-tui 无集成签名，`agent prompt` 不可用——走
-  `pane send-text` + `send-keys enter`（两步分开发），标记命名照常（rename 可用）。
+1. 作者派发，附请求 ID、任务和对象、快照、自己的 Herdr 回传地址。commit 级附工作树路径、
+   父提交 `HEAD` 和 `git write-tree` 得到的暂存树 ID。PR 级附仓库、PR 编号、head
+   和标题及描述的摘要值，明确要求评审评论的快照行顶格。
+2. Reviewer 核对对象后回一次 ACK，带请求 ID 和快照，并在同一轮继续审查。异常时才追加沟通。
+3. Reviewer 完成后回一次消息，带请求 ID 和结论。commit 级附发现，作者在记录
+   `Reviewed-by` 前核对快照，并确认提交钩子运行后的实际父提交和 tree 一致。PR 级先按
+   评审协议发正式评论，再回结论和评论链接。
 
-### 5. 生命周期（池化轮换）
+Reviewer 自取评审材料。commit 级比较固定的父提交和暂存树，PR 级核对评审对象与请求快照一致。
+认领状态和 ACK 服务于派发，正式评审记录沿用 `Reviewed-by` 和 PR 评论。Herdr 的工作状态用于
+诊断，接单和完成分别以该请求的 ACK 与完成消息为准。超长内容可通过同机临时文件传递。
 
-```
-空闲池 rv / rv2 / rv3 …（idle）
-   │ 被指派：rename rv2-2t3 + tab label review:2t3
-   ▼
-服务任务期间不 compact（评审者上下文连续性服务于同一任务的多次往返）
-   │ 例外：上下文过大拖慢评审（≈190KB 响应变慢教训）可提前 compact
-   │ 任务收尾：prompt "/compact" + rename 回席位名 + label 回 review
-   ▼
-回到空闲池；compact 后会话默认给下一任务复用（省 pi 冷启动——每次冷启动读整个项目）
-质量敏感场景 opt-in：不复用，直接新会话/新 pane（作者判断或人类指定）
-```
+### 5. 会话生命周期
 
-- **无空闲评审者 → 新建**：新建的 kind/model 取偏好表中该任务适用的行（独立性
-  排除后"新建什么"由此回答——如作者为 Pi → 新建 claude 席位；默认场景 → pi）。
-  流程：`tab create`（label `review`）+ `agent start rv<N> --kind <kind> -- <model
-  参数>`（启动参数待实测）→ rename → 首 prompt 自含任务
-  背景（评审请求本就自含上下文，评审者不怕新会话）。
-- 手动指定 DSH 且无在场 DSH pane：`tab create` + pane 内起 dsh-tui（无 agent 集成，
-  不走 `agent start`），互传按降级通道。
+- 同一任务的复审可沿用上下文。跨任务回收时，根据 harness 能力清理上下文，或启用新会话。
+  席位回池后恢复空闲标签。
+- 无可用席位时，根据候选配置新建 pane 和评审会话。未被 Herdr 识别的 runtime 可用 pane
+  通道手工派发，回执和快照规则相同。
 
-### 6. AGENTS.md 提醒行（随本 PR 落）
+### 6. 规程落位
 
-评审协议子节追加一条：review=外部 agent 选中后才检测 herdr；在 herdr 中按
-proposals/herdr-collaboration.md 编排（席位寻址、互传分级、池化生命周期）；
-不在则退回人工评审。毕业时展开为完整条款、本 proposal 正文替换为指针。
+现有入口见项目 skill `review-protocol`。毕业时更新入口及操作步骤，并用正式文档指针替换本草案正文。
 
 ## 毕业条件
 
-- 实弹演练覆盖三类路径各 ≥1 次：① commit 级直达往返；② PR 级评论 + 提醒往返；
-  ③ 无空闲新建 pane。
-- ①③ 可与 task-lifecycle-gates 演练矩阵的 review=agent 项共用演练，不另起炉灶。
-- 复盘（journal）后毕业：AGENTS.md 评审协议子节扩展为完整编排条款 + 偏好表登记；
-  本 proposal 正文替换为指针。
-- 衔接预留：agent-confirmation-chain 的 L1「上层 agent 确认」可复用本协议的席位
-  寻址与互传分级；其毕业时在本演进记录追加衔接方式，不预支设计。
+- 各完成至少一次 commit 级直达评审、PR 级评论与通知、无空闲席位时新建会话，记录实际消息和结果。
+- 验证同会话并发认领、快照变化、投递不明后重派及旧结果到达等异常路径。
+- journal 记录实测与缺口，经毕业评审后更新正式规程。确认链的权限演进按其提案处理。
 
 ## 演进记录
 
@@ -156,3 +113,5 @@ proposals/herdr-collaboration.md 编排（席位寻址、互传分级、池化�
   指出 §4 规则级陈述变更应记演进行，自查区"不适用"判定随之修正）。
 - 2026-12-07 §6 的 AGENTS 提醒行（herdr 编排条）随 agents-info-layering 首批迁入项目 skill
   `review-protocol`（原文照搬）；评审与合并的停点仍在根 `AGENTS.md`「强制停点表」。
+- 2026-12-14 更新拟定方案：固定席位名带 harness，增加原子认领与请求 ID，绑定评审快照，
+  正常会话收敛为派发、同轮 ACK、完成通知。异源程度改为选择偏好，保留评审能力和成本取舍。
