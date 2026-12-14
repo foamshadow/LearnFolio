@@ -1,7 +1,7 @@
 ---
 id: ADR-0001
 title: "技术栈选型：Nuxt 4 + Go + huma v2 + ent，混合 monorepo"
-status: accepted
+status: deprecated
 date: 2026-11-12
 author: foamshadow
 tags: [se-arch, lang-go, lang-vue]
