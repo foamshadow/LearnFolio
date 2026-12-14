@@ -1,9 +1,9 @@
 ---
 id: SPEC-0002
 title: "Phase 1a：内容管线与站点基础壳"
-status: draft
+status: ready
 author: foamshadow
-date: 2026-12-13
+date: 2026-12-14
 tags: [lang-vue, content, se-arch]
 source: "docs/proposals/roadmap.md（Phase 1 段落拆分与策划讨论，2026-12-13）"
 related: [ADR-0001, ADR-0002, ADR-0015, SPEC-0001, docs/proposals/roadmap.md, docs/proposals/task-lifecycle-gates.md]
@@ -13,7 +13,7 @@ superseded-by: ""
 
 # SPEC-0002：Phase 1a — 内容管线与站点基础壳
 
-> **评审注记**：本 spec 当前为 `draft`，尚无 ready 评审记录。按 `AGENTS.md` 停点「SPEC 就绪」，推进至 `ready` 前须由至少一名**非作者**核心成员批准，批准记录回填于本节，届时冻结编号、文件名与 `date`。
+> **评审注记**：非作者核心成员 codeever 已批准本规格。2026-12-14 转为 `ready`，冻结编号、文件名与 `date`。
 >
 > **流程演练注记**：本 spec 的真实代码任务（`t1`–`t7`）将作为 `docs/proposals/task-lifecycle-gates.md` 首次全链演练的承载样本（任务启动申报三项配置、多提交代码分支过整理门 break 点审 staged tree、逐停点记账并产出复盘 journal）。该演练属协作流程治理，不占用本 spec 的产品验收条目。
 
@@ -93,3 +93,4 @@ Agent 在实施或复盘时结合实际代码，沿输入、状态变化和输�
 - 2026-12-13 初稿起草（`status: draft`）：按 Phase 1 拆分为三份小 spec 的决策起草 Phase 1a，确立 Hybrid 渲染、Tailwind + `@nuxt/ui` + CSS Modules、内置暗色模式、全量 `apps/web/content/` 显式策展方案及 `t1`–`t4` 任务分解，并注明作为 `docs/proposals/task-lifecycle-gates.md` 首次全链演练载体。
 - 2026-12-14 按 ADR-0015 明确人工或 AI 蒸馏边界，原四项任务细分为七个独立 feat，补充自愿反馈的讲解指导、内容反例与构建产物验证。
 - 2026-12-14 复核后明确导航分阶段验收、文章标识集合级检查与生产索引的草稿隔离。
+- 2026-12-14 经非作者核心成员 codeever 批准，状态从 `draft` 转为 `ready`。任务范围与验收标准不变。
