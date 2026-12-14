@@ -27,7 +27,7 @@
 ### 文件名
 
 - 一律 ASCII kebab-case：`^[a-z0-9]+(-[a-z0-9]+)*\.md$`（例外：`README.md`（目录索引）与 `_template.md`——地图自身即 README，规则不得否认自己的文件名）
-- 禁止 CJK / 空格 / 大写 / 下划线——理由：grep 可搜性、跨平台文件名规范化（NFD/NFC）、agent 工具链兼容；若 Phase 1 选用 Nuxt Content 索引 docs/，本规则同时成为 URL 稳定性的前提；中文标题写 frontmatter title
+- 禁止 CJK / 空格 / 大写 / 下划线——理由：grep 可搜性、跨平台文件名规范化（NFD/NFC）、agent 工具链兼容；中文标题写 frontmatter title
 - specs/adr：`NNNN-短名.md`；journal：`YYYY/YYYY-MM-DD-<作者键>-<slug>.md`；
   learning：`<作者键>/<slug>.md`；guides / proposals：`<slug>.md`
 
@@ -101,13 +101,14 @@ ADR 按决策时间排列，单看是碎片，按阶段读是一条线。建仓�
 | 评审署名（Phase 0） | ADR-0011 评审署名双轨与 pr-meta 边界 | accepted | 状态评论角色行、commit 级 Reviewed-by、Pi/glm-5.3 登记、C6 部分取代 |
 | 远端重写对齐（Phase 0 后） | ADR-0012 撤回后 clone 通知与对齐 | accepted | 三件套机制（retract 输出 / backup 提示 commit / AGENTS 条款）、trailer 声明制、备份保留窗口 |
 | 文档写回（Phase 0 后） | ADR-0013 journal 写回与审查记账 | accepted | 事件边界决定写回边界、二值判定无尾随、预先性记录、journal 写回时机与审查记录表 |
+| 信息分层（Phase 0 后） | AGENTS 信息分层：常驻规则、共享词表与按需加载规程 | proposed | 哪些规则常驻，哪些规程按需加载 |
 | 内容发布（Phase 1） | ADR-0015 工程文档与公开内容分离 | accepted | 为什么显式蒸馏，取代 ADR-0001 的 Meta 索引及相应构建要求 |
 
 读法：先看阶段，再看单篇。`deprecated` 表示部分条款已被取代，沿 `supersedes` 找继任者（ADR-0005 只取代 ADR-0003 的合并方式条款；ADR-0010 只取代 ADR-0005 的 docs 单提交条款；ADR-0011 只取代 ADR-0009 的 C6 job 清单、push 跳过集合与结果矩阵条款，ADR-0009 按部分取代约定不挂 superseded-by）。**新增 ADR 时在本表追加一行**——这张表就是决策线的入口。
 
 ## frontmatter
 
-status / title / author / tags / source / related / date / supersedes / superseded-by / adopted-as（仅 proposals，按文档类型取用，见各 _template.md）。下游：agent 按 status=ready 检索可开工的 spec；未来站点索引按 frontmatter 构建时间线与知识图谱页。
+status / title / author / tags / source / related / date / supersedes / superseded-by / adopted-as（仅 proposals，按文档类型取用，见各 _template.md）。下游：agent 按 status=ready 检索可开工的 spec；站点仅索引人工或 AI 显式蒸馏到 `apps/web/content/` 的公开内容，不读取 `docs/` 的 frontmatter（ADR-0015）。
 
 ## 扩展规则
 
