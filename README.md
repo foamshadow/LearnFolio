@@ -3,9 +3,9 @@
 一个由 5 人小队与 AI agent 协作建造、以自身开发与学习历程为内容的学习型全栈网站。
 
 LearnFolio 是一个学习驱动的全栈工程实践项目：前端承载内容与展示，后端提供 API，
-两端以 code-first 的 OpenAPI 契约连接。项目最核心的设计是一条自指的内容飞轮——
-开发中学到的知识写成学习笔记，笔记经显式蒸馏后成为网站的发布内容；开发过程记录
-与选型决策经构建期索引汇成展示页，项目用它自己的开发史完成首次内容填充。
+两端以 code-first 的 OpenAPI 契约连接。团队成员或 AI 从学习笔记、开发记录和选型决策中
+提炼文章与里程碑，写入 `apps/web/content/`。网站只索引这些公开内容，首批素材来自
+Phase 0 的工程实践。发布边界见 [ADR-0015](docs/adr/0015-public-content-curation.md)。
 交付一个网站，同时锻造一支掌握全栈工程方法的团队。
 
 ## 技术栈
@@ -17,9 +17,11 @@ LearnFolio 是一个学习驱动的全栈工程实践项目：前端承载内容
 
 ## 状态
 
-Phase 0 完成：v0.1.0（SPEC-0001 A1–A10；`main` = `03aeab5`，tag `v0.1.0`；`dev` = `792f64f`，按约定不追平）。收口复盘见
-[docs/journal/2026/2026-11-19-foamshadow-phase0-retrospective.md](docs/journal/2026/2026-11-19-foamshadow-phase0-retrospective.md)，Phase 1 准备中（SPEC-0002 待起草）。施工图见
-[SPEC-0001](docs/specs/0001-phase-0-scaffold.md)，文档地图见 [docs/README.md](docs/README.md)。
+- Phase 0 已完成（v0.1.0）。见 [SPEC-0001](docs/specs/0001-phase-0-scaffold.md) 与[收口复盘](docs/journal/2026/2026-11-19-foamshadow-phase0-retrospective.md)。
+  收口时 `main` 与 tag `v0.1.0` 指向 `03aeab5`，`dev` 保留在 `792f64f`，按约定不追平。
+- Phase 1a 的[内容管线与站点基础壳规格（SPEC-0002）](docs/specs/0002-phase-1a-content-core.md)已就绪（`ready`）。Phase 1b 和 1c 仍在[规划中](docs/proposals/roadmap.md)。
+
+文档地图见 [docs/README.md](docs/README.md)。
 
 ## 开发环境
 

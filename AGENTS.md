@@ -135,7 +135,7 @@ proposals/agent-confirmation-chain，毕业后取代相关条目。责任链演�
 - **变更链同 PR 同步**：改 spec 同批改下游文档与验收
 - spec 的 ready 须至少一名非作者核心成员批准（bootstrap 例外仅 SPEC-0001，已记录于该 spec）
 - 作者键在本文档登记、永不更改、与 GitHub 用户名解耦；状态与标签词表见 docs/README.md（闭合）
-- learning 与网站内容解耦：发布 = 显式蒸馏进独立内容源（Phase 1 定），本目录不直通网站
+- learning 与网站内容解耦：发布 = 显式蒸馏进独立内容源 `apps/web/content/`（ADR-0015），本目录不直通网站
 
 - 新文档类型：加目录 + _template.md + 在 docs/README.md 地图登记一行
 

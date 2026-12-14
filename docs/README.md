@@ -104,7 +104,7 @@ ADR 按决策时间排列，单看是碎片，按阶段读是一条线。建仓�
 | 信息分层（Phase 0 后） | AGENTS 信息分层：常驻规则、共享词表与按需加载规程 | proposed | 哪些规则常驻，哪些规程按需加载 |
 | 内容发布（Phase 1） | ADR-0015 工程文档与公开内容分离 | accepted | 为什么显式蒸馏，取代 ADR-0001 的 Meta 索引及相应构建要求 |
 
-读法：先看阶段，再看单篇。`deprecated` 表示部分条款已被取代，沿 `supersedes` 找继任者（ADR-0005 只取代 ADR-0003 的合并方式条款；ADR-0010 只取代 ADR-0005 的 docs 单提交条款；ADR-0011 只取代 ADR-0009 的 C6 job 清单、push 跳过集合与结果矩阵条款，ADR-0009 按部分取代约定不挂 superseded-by）。**新增 ADR 时在本表追加一行**——这张表就是决策线的入口。
+读法：先看阶段，再看单篇。`deprecated` 表示部分条款已被取代，沿 `supersedes` 找继任者（ADR-0005 只取代 ADR-0003 的合并方式条款；ADR-0010 只取代 ADR-0005 的 docs 单提交条款；ADR-0011 只取代 ADR-0009 的 C6 job 清单、push 跳过集合与结果矩阵条款；ADR-0015 只取代 ADR-0001 的 Meta 索引及相应构建要求）。被部分取代的 ADR 不挂 `superseded-by`。**新增 ADR 时在本表追加一行**——这张表就是决策线的入口。
 
 ## frontmatter
 
