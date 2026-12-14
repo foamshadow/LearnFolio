@@ -30,6 +30,8 @@ description: 'Use when 准备发起或回应 PR 评审（REVIEW: BLOCKED / REVIE
 
 - herdr 编排（proposals/herdr-collaboration，draft）：review=外部 agent 选中后才检测 herdr（`test "${HERDR_ENV:-}" = 1`，不静默检测）；在 herdr 中按该 proposal 编排——评审者席位寻址（`rv*` 命名即登记、指派名带任务号）、互传分级（commit 级会话直达 / PR 级先评论后会话提醒查收）、池化生命周期（收尾 compact + 标记清除回池）；不在 herdr 中退回人工评审。
 
+- 明确演练草案中的固定席位名和原子认领时，使用与现行指派流程隔离的席位，并依草案设置名称。
+
 ## commit 级评审署名（`Reviewed-by`，opt-in）
 
 - **时点**：重要 commit 在**提交前**由另一评审者（agent 或人类）审完整个待提交内容，commit 生成时在 trailer 块写 `Reviewed-by: <harness>:<model>`；提交后才发生的审查不回头改旧 commit，交给下一个 commit 或 PR。
