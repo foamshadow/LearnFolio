@@ -40,4 +40,4 @@ description: 'Use when PR 刚创建、要第一次填写写回自查时；评审
   AGENTS/ADR 变更同样触发清单 1 第 2 项复述面检查
 
 来源：AGENTS.md「文档写回与收口清单（ADR-0013）」节与「文档体系」节的写回窗口条，2026-12-07 随
-docs/proposals/agents-info-layering 首批迁入，原文照搬；清单 1 第 2 项的 grep 范围按该提案 §6 扩展到 skill。
+docs/proposals/agents-info-layering 首批迁入，原文照搬；清单 1 第 2 项的 grep 范围按分域裁决扩展到 skill（ADR-0014 D3）。

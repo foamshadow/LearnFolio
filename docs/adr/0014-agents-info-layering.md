@@ -1,7 +1,7 @@
 ---
 id: ADR-0014
 title: "AGENTS 信息分层：常驻规则、共享词表与按需加载规程"
-status: proposed
+status: accepted
 date: 2026-12-08
 author: foamshadow
 tags: [se-arch]
@@ -12,9 +12,10 @@ superseded-by: ""
 
 # ADR-0014：AGENTS 信息分层
 
-> 补记说明：结论来自信息分层提案（`docs/proposals/agents-info-layering.md`）的两批试点与验收
-> （首批 PR #71 / 次批 PR #72，2026-12-07–08）；试点期流程冻结线由所有者豁免，毕业时以本篇定档
-> （先取证、后立 ADR）。迁移对照与验收记录以提案附 A / 附 B / 附 C 与 §7–§9 为准。
+> 补记说明：结论来自信息分层提案（`docs/proposals/agents-info-layering.md`，2026-12-16 adopted）的两批试点与验收
+> （首批 PR #71 / 次批 PR #72，2026-12-07–08）；试点期流程冻结线由所有者豁免，本篇于 2026-12-16 accepted 定档
+> （先取证、后立 ADR）。迁移对照与验收记录原文归档于 journal
+> `2026-12-08-foamshadow-agents-layering-graduation.md` 附录（2026-12-16 自提案正文迁入）。
 
 ## 背景（Context）
 
@@ -26,6 +27,12 @@ superseded-by: ""
   启动时只把 name + description 放进系统提示，正文由 agent 在触发点读取。
 - Codex 默认按 32 KiB 截断 AGENTS.md：常驻体量有硬上限，行数证明不了"被完整加载"，
   加载验收必须实测模型输入（`codex debug prompt-input`，隔离 CODEX_HOME）。
+- 真源分布盘点（提案背景，2026-11-23）：声明层 = `AGENTS.md` + `docs/README.md`（后者承载文档体系协议）；
+  理由层 = `docs/adr/`；任务层 = spec 任务分解节；程序层 = 脚本（`merge.sh` / `retract.sh`）+
+  内嵌声明层的规程残段 + 教学化 guides；机制层 = 钩子与 CI（`attribution.sh` / `commit-msg` 钩子 /
+  `check-*` 脚本 / Taskfile / catalog / `.nvmrc` / `.gitattributes`）；账本层 = journal / learning。
+  推论：AGENTS 事实上早已是「声明 + 索引层」，混入的 How 是尚未程序化的残段——
+  本决策的拆解方向不是搬家，是补全程序层。
 
 ## 决策（Decision）
 
@@ -38,6 +45,10 @@ How（操作步骤）→ `.agents/skills/` 项目 skill。内容留根采用**�
   以及全部强制停点的触发条件、放行条件、豁免与现行确认者资格；
 - **共享词表**（≥ 2 个流程引用，防分叉）：分支七类与命名约束、合入策略与 merge message、
   提交词表两张键表（`Assisted-by` / `Reviewed-by`）、验证命令表、TODO 标记表、作者键登记。
+
+再叠一条判据（提案 §6）：**引用次数决定值不值得集中维护，漏读后果决定要不要放在根文件**——
+例如 `Reviewed-by` 的重写语义与正则留根，时点 / 范围 / 互审细则进 skill `review-protocol`，
+停点本身在停点表。
 
 ### D2 skill 清单（六，workflow 真源）
 
@@ -54,6 +65,8 @@ Codex / Pi / ZCode 经项目 `.agents/skills` 自动发现。Claude Code 分列�
 冲突时：停点的触发 / 放行 / 豁免与确认者资格、授权边界、共享词表以**根文件**裁决；
 操作步骤与细则以 **skill** 裁决。skill 不复述停点语义，根文件不展开操作步骤；
 机制脚本变更（`merge.sh` / `attribution.sh` / `ci.yml` 等）触发对应 skill 的复述检查，同 PR 跟进。
+分域裁决表完整版（提案 §6，六域）：机器实际执行的行为以 `scripts/` + CI 为真源——行为异议是
+改代码，不是改文档；理由与历史以 ADR 为真源；文档体系协议本身以 `docs/README.md` 为真源。
 
 ### D4 嵌套 AGENTS.md 推迟条件
 
