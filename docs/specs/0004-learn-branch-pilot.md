@@ -1,9 +1,9 @@
 ---
 id: SPEC-0004
 title: "学习分支工作流试点"
-status: draft
+status: ready
 author: foamshadow
-date: ""
+date: 2026-12-17
 tags: [se-arch, se-review, tool-git]
 source: "docs/proposals/learn-branch-workflow.md"
 related: [SPEC-0001, ADR-0007, ADR-0009, ADR-0012, docs/proposals/learn-branch-workflow.md]
@@ -121,3 +121,5 @@ fixture 验证。平台无法提供所需的合并约束时，试点保持关闭
   试点规则启用和实际演练。
 - 2026-12-14 根据 PR #76 评审补足参考历史保留及反例，拆开 A1 的模拟和实证，并在 A6
   覆盖 GitHub 自动清理来源分支后的失败恢复。
+- 2026-12-17 `draft → ready`。codeever（核心成员，非登记作者）批准就绪；试点前置规则与
+  脚本缺口属提案毕业层（2026-12-16 毕业核对在案），由任务分解交付与验收。
