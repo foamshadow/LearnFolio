@@ -67,7 +67,7 @@ proposals/agent-confirmation-chain，毕业后取代相关条目。责任链演�
 - `REVIEW: PASS` 是评审结论，不是 GitHub approval；合并前须取得有效 PASS（停点「PR 评审」）
 - PASS 后 PR 标题/描述冻结：任何编辑作废 PASS，必须重新 PASS 并重新快照
 - 人类授权后 agent 可执行合并（跑脚本）；未授权不得 merge
-- 程序真源：`.agents/skills/review-protocol/SKILL.md`（评审协议、commit 级评审署名）
+- 程序真源：`.agents/skills/review-protocol/SKILL.md`（评审协议、commit 级评审署名、SPEC-0003 演练入口）
 
 ### 文档写回
 
