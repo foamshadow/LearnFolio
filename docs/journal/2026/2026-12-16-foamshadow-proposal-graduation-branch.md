@@ -30,3 +30,13 @@ related: [docs/proposals/herdr-collaboration.md, docs/proposals/learn-branch-wor
 
 文档状态跃迁见 [文档体系](../../README.md#proposals-与毕业制)，
 提交、推送与评审的授权见 [仓库规程](../../../AGENTS.md)。
+
+## 2026-12-17 交接更新
+
+codeever 完成[毕业核对](2026-12-16-codeever-proposal-graduation-audit.md)，随后
+[批准两份规格](2026-12-17-codeever-spec-ready-approval.md)。PR #78 将 SPEC-0003 和
+SPEC-0004 推进到 `ready`，两篇提案均保留 `draft`。
+
+本分支的任务到规格就绪为止。PR #78 合入后，从最新的 `dev` 按各自规格分任务实施，
+在任务 PR 中记录验收与演练证据。哪篇提案先满足毕业条件，就从当时的 `dev` 另开
+`docs/*` 分支送审并登记毕业，两篇可分别推进。
