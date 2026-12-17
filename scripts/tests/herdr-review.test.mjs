@@ -21,7 +21,9 @@ function sandbox(t) {
 
 function fixture(t) {
   const dir = sandbox(t)
-  const store = openStore(dir, join(dir, 'claims'))
+  const socket = join(dir, 'server.sock')
+  writeFileSync(socket, '')
+  const store = openStore(socket, join(dir, 'claims'))
   t.after(() => store.close())
   const a = {
     name,
@@ -57,6 +59,7 @@ function fixture(t) {
       case 'tab get':
         return { tab: { label: id === 'pool' ? 'review-pool-01' : 'author', workspace_id: 'w' } }
       case 'pane list':
+        state.onInspect?.()
         return { panes: state.panes }
       case 'pane process-info':
         return { process_info: { foreground_process_group_id: process.pid } }
@@ -80,6 +83,28 @@ function fixture(t) {
   state.send = () => state.exec('send', 'shared', name, reviewer, 'commit')
   return state
 }
+
+test('a lost root cannot silently reset locks, a changed claim cannot be released', (t) => {
+  const dir = sandbox(t)
+  const socket = join(dir, 'server.sock')
+  writeFileSync(socket, '')
+  const claims = join(dir, 'old')
+  openStore(socket, claims).close()
+  rmSync(claims, { recursive: true })
+  assert.throws(() => openStore(socket, join(dir, 'new')), /restore the original/)
+  const f = fixture(t)
+  const { id } = f.send()
+  f.onInspect = () =>
+    f.store.update(id, (row) => {
+      row.phase = 'acknowledged'
+    })
+  assert.throws(() => f.exec('release', id, '--confirmed-stopped'), /claim changed/)
+  assert.equal(f.store.get(id).active, true)
+  f.onInspect = undefined
+  f.a.name = 'rv-pi-99'
+  f.exec('release', id, '--confirmed-stopped')
+  assert.equal(f.store.get(id).active, false)
+})
 
 test('pool tabs fill in order, separate from private and legacy', (t) => {
   const full = { tab_id: 'a', label: 'review-pool-01', pane_count: 4 }

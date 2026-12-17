@@ -7,6 +7,18 @@ import { DatabaseSync } from 'node:sqlite'
 export function openStore(socket, initRoot) {
   const server = realpathSync(socket)
   const config = server + '.learnfolio-review'
+  function configuredRoot() {
+    try {
+      return realpathSync(config)
+    } catch (e) {
+      if (e.code !== 'ENOENT') throw e
+      throw Error(
+        'ENOENT: run init ABSOLUTE_ROOT or restore the original claim directory for ' +
+          config +
+          '; do not replace a dangling link until all old requests have stopped',
+      )
+    }
+  }
   if (initRoot !== undefined) {
     if (!isAbsolute(initRoot)) throw Error('init requires an absolute directory')
     mkdirSync(initRoot, { recursive: true, mode: 0o700 })
@@ -15,10 +27,10 @@ export function openStore(socket, initRoot) {
     try {
       symlinkSync(root, config)
     } catch (e) {
-      if (e.code !== 'EEXIST' || realpathSync(config) !== root) throw e
+      if (e.code !== 'EEXIST' || configuredRoot() !== root) throw e
     }
   }
-  const root = realpathSync(config)
+  const root = configuredRoot()
   checkRoot(root)
   const key = createHash('sha256').update(server).digest('hex')
   const db = new DatabaseSync(join(root, key + '.sqlite'), { timeout: 5000 })

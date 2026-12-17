@@ -183,12 +183,18 @@ export function commands(store, herdr, io = { snapshot, checkComment, checkCommi
         return respond(action, ...args)
       case 'verify':
         return verify(id, param)
-      case 'release':
+      case 'release': {
+        const before = store.get(id)
+        requireValue(before.active, 'request already released')
+        // Slow Herdr calls must not block ACKs for unrelated seats. Revalidate
+        // ownership AND phase under the write lock (reserved may now be sending).
+        seat.checkRelease(before, param === '--confirmed-stopped')
         return store.update(id, (row) => {
-          seat.checkRelease(row, param === '--confirmed-stopped')
+          requireValue(isDeepStrictEqual(before, row), 'claim changed; inspect status again')
           row.active = false
           row.released = new Date().toISOString()
         })
+      }
       default:
         throw Error(usage)
     }

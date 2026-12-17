@@ -123,9 +123,12 @@ export function seats(herdr, store) {
       }
       throw Error('reviewer process still exists')
     }
-    const a = herdr('agent', 'get', target.name).agent
+    // A label may have been cleared or reassigned. Only follow the original terminal.
+    const a = herdr('agent', 'get', current.pane_id).agent
     requireValue(
       a.terminal_id === target.terminal &&
+        a.agent === seat.exec(target.name)[1] &&
+        (a.name === target.name || stopped) &&
         current.pane_id === a.pane_id &&
         (a.pane_id === target.pane || stopped) &&
         processId(a.pane_id) === target.pid &&
