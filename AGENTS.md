@@ -6,9 +6,9 @@
 > 渐进补入：本初版只含建仓即生效的规则。t2 已补"Go 分层纪律 / 契约与生成物 / 工具版本"；
 > t3 已补 lefthook 本地钩子（配置纪律见「工具版本 · 本地钩子与 lefthook 配置纪律」；钩子实现见 `lefthook.yml` 与 `scripts/hooks/commit-msg.sh`）。
 
-> 分层试点（docs/proposals/agents-info-layering，首批 2026-12-07 / 次批 2026-12-08）：提交与推送、评审、文档写回、
-> 多工作树、分支操作与同步、远端重写对齐六类规程的操作步骤以 `.agents/skills/` 下的项目 skill 为真源，
-> 本文只留其硬约束与指针；其余规程仍在本文。
+> 信息分层已毕业（ADR-0014，2026-12-16 accepted；提案 docs/proposals/agents-info-layering 已 adopted）：
+> 提交与推送、评审、文档写回、多工作树、分支操作与同步、远端重写对齐六类规程的操作步骤以
+> `.agents/skills/` 下的项目 skill 为真源，本文只留其硬约束与指针；其余规程仍在本文。
 
 ## 流程骨架（每步的停点见「强制停点表」，细则按触发读 skill）
 
@@ -33,7 +33,7 @@
 | 启动确认 | 范围确认后、创建任务分支或 worktree 前 | 同批展示拟用分支名、基线和工作树路径或沿用方案，分别申请 `auto-commit` 与 `auto-push`；用户确认启动方案后才创建并实施 | 两项权限独立授予、均为任务级（按确认的任务与工作树记录，可分别撤销，任务结束失效）；未授予的操作走下列逐次停点 |
 | SPEC 就绪 | 将 spec 推进到 `ready` 前 | 至少一名非作者核心成员批准 | SPEC-0001 的 bootstrap 例外随该 spec |
 | 提交前告知 | 每次提交前（含 `wip:`，与是否获 auto-commit 无关） | 无需等待回复——提交前告知：改了什么、为什么、几个（auto-commit 省等待，不省告知） | 禁止静默连续提交 |
-| `docs/*` 提交 | 每次提交前 | 展示实际待提交的文件清单和关键改动，取得用户对该批内容的明确提交确认 | 启动确认、计划认可和 `auto-commit` 均不构成提交确认（ADR-0007 D5；确认对象口径经所有者 2026-12-07 裁决，见 docs/proposals/agents-info-layering「演进记录」）；一次确认可覆盖多个提交，超出已确认范围的改动须重新确认 |
+| `docs/*` 提交 | 每次提交前 | 展示实际待提交的文件清单和关键改动，取得用户对该批内容的明确提交确认 | 启动确认、计划认可和 `auto-commit` 均不构成提交确认（ADR-0014 D5）；一次确认可覆盖多个提交，超出已确认范围的改动须重新确认 |
 | 其他提交 | 未获 `auto-commit` 的提交前 | 逐条取得用户审批 | `wip:` 免审批；获得 `auto-commit` 时免逐条审批 |
 | 常规 push | 未获 `auto-push` 的每次 push 前 | 取得用户对该次推送的许可 | 授权仅在本任务和本工作树内有效，可撤销；获 `auto-push` 后免逐次审批，仍须每次 push 后报告 |
 | rebase 前备份 | 任何 rebase 前（`git rebase dev` 同步与 `rebase -i` 整理均算） | 无需等待回复——rebase 前先 `git branch backup/<branch>-<时间戳>` | 无豁免 |
@@ -106,7 +106,7 @@ proposals/agent-confirmation-chain，毕业后取代相关条目。责任链演�
   apps/api 是唯一碰数据库的地方，契约生成物唯一来源是 task gen；
   docs/ 是工程文档真源，apps/api/docs/ 是契约生成物落点
 - 仓库若为 private：设 GOPRIVATE=github.com/foamshadow/*
-- 流程规则谱系：harmony-wechat / foampray 继承裁剪的判据与来源见 ADR-0008；原「继承条款」复写层已解散（信息分层毕业批，逐条对账见 docs/proposals/agents-info-layering 附 B），义务落位于各自然节
+- 流程规则谱系：harmony-wechat / foampray 继承裁剪的判据与来源见 ADR-0008；原「继承条款」复写层已解散（信息分层毕业批，逐条对账见 journal `2026-12-08-foamshadow-agents-layering-graduation.md` 附录归档），义务落位于各自然节
 
 ## 工具链边界
 

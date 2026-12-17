@@ -78,9 +78,12 @@ docs/learning/ 一级目录名与 journal 文件名中的作者标识；在 AGEN
 
 ## 真源层级（同一规则出现在多处时）
 
-- AGENTS.md = 规则真源（做什么）；adr/ = 决策真源（为什么，含被否方案）；
-  guides/ = 教学衍生物（怎么理解）——**不得新增规则，只解释既有规则**
-- 冲突时以 AGENTS.md 为准；冲突本身视为 guides 的 bug，同一 PR 内修正
+- AGENTS.md = 规则真源（做什么）：常驻规则、强制停点（触发 / 放行 / 豁免 / 确认者）与跨流程
+  共享词表的裁决层；`.agents/skills/` = 程序真源（单个 workflow 的操作步骤）；adr/ = 决策真源
+  （为什么，含被否方案）；guides/ = 教学衍生物（怎么理解）——**不得新增规则，只解释既有规则**
+- 冲突裁决（ADR-0014 D3）：停点 / 授权边界 / 共享词表以 AGENTS 为准，操作细节以 skill 为准，
+  机器实际行为以 `scripts/` + CI 为准（行为异议 = 改代码），理由与历史以 ADR 为准，文档体系协议
+  以本文件为准；冲突本身视为 guides 的 bug，同一 PR 内修正
 - AGENTS / ADR 的 PR 触及 guides 已覆盖的主题时，须同 PR 更新 guides
   （维护触发器——否则 guides 静默过期）
 
@@ -95,16 +98,17 @@ ADR 按决策时间排列，单看是碎片，按阶段读是一条线。建仓�
 | 运行修正（建仓次日） | ADR-0004 agent 署名 | accepted | 来源怎么记 |
 | 运行修正（建仓次日） | ADR-0005 双合并策略 | deprecated（部分条款） | 文档怎么落 |
 | 元决策 | ADR-0006 文档体系与规则生长 | accepted | 为什么是六类、规则怎么长 |
-| 协作与继承（建仓次日） | ADR-0007 授权模型、ADR-0008 遗产继承 | accepted | 谁能做什么、从旧项目取什么 |
+| 协作与继承（建仓次日） | ADR-0007 授权模型 | deprecated（部分条款，ADR-0014 取代） | 谁能做什么 |
+| 协作与继承（建仓次日） | ADR-0008 遗产继承 | accepted | 从旧项目取什么 |
 | 交付（Phase 0） | ADR-0009 CI 门禁策略 | deprecated（ADR-0011 部分取代） | 门禁为什么这样搭；C6 相关看 ADR-0011 |
 | 历史修复（Phase 0） | ADR-0010 历史修复与 docs 分支 | accepted | message-only rewrite、docs 单提交撤销 |
 | 评审署名（Phase 0） | ADR-0011 评审署名双轨与 pr-meta 边界 | accepted | 状态评论角色行、commit 级 Reviewed-by、Pi/glm-5.3 登记、C6 部分取代 |
 | 远端重写对齐（Phase 0 后） | ADR-0012 撤回后 clone 通知与对齐 | accepted | 三件套机制（retract 输出 / backup 提示 commit / AGENTS 条款）、trailer 声明制、备份保留窗口 |
 | 文档写回（Phase 0 后） | ADR-0013 journal 写回与审查记账 | accepted | 事件边界决定写回边界、二值判定无尾随、预先性记录、journal 写回时机与审查记录表 |
-| 信息分层（Phase 0 后） | AGENTS 信息分层：常驻规则、共享词表与按需加载规程 | proposed | 哪些规则常驻，哪些规程按需加载 |
+| 信息分层（Phase 0 后） | ADR-0014 AGENTS 信息分层 | accepted | 哪些规则常驻、哪些规程按需加载（六 skill、三层分流与分域裁决） |
 | 内容发布（Phase 1） | ADR-0015 工程文档与公开内容分离 | accepted | 为什么显式蒸馏，取代 ADR-0001 的 Meta 索引及相应构建要求 |
 
-读法：先看阶段，再看单篇。`deprecated` 表示部分条款已被取代，沿 `supersedes` 找继任者（ADR-0005 只取代 ADR-0003 的合并方式条款；ADR-0010 只取代 ADR-0005 的 docs 单提交条款；ADR-0011 只取代 ADR-0009 的 C6 job 清单、push 跳过集合与结果矩阵条款；ADR-0015 只取代 ADR-0001 的 Meta 索引及相应构建要求）。被部分取代的 ADR 不挂 `superseded-by`。**新增 ADR 时在本表追加一行**——这张表就是决策线的入口。
+读法：先看阶段，再看单篇。`deprecated` 表示部分条款已被取代，沿 `supersedes` 找继任者（ADR-0005 只取代 ADR-0003 的合并方式条款；ADR-0010 只取代 ADR-0005 的 docs 单提交条款；ADR-0011 只取代 ADR-0009 的 C6 job 清单、push 跳过集合与结果矩阵条款；ADR-0015 只取代 ADR-0001 的 Meta 索引及相应构建要求；ADR-0014 只取代 ADR-0007 的启动顺序（D2）条款并对 D5 / D8 作口径澄清）。被部分取代的 ADR 不挂 `superseded-by`。**新增 ADR 时在本表追加一行**——这张表就是决策线的入口。
 
 ## frontmatter
 
