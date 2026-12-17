@@ -6,8 +6,8 @@
 > 渐进补入：本初版只含建仓即生效的规则。t2 已补"Go 分层纪律 / 契约与生成物 / 工具版本"；
 > t3 已补 lefthook 本地钩子（配置纪律见「工具版本 · 本地钩子与 lefthook 配置纪律」；钩子实现见 `lefthook.yml` 与 `scripts/hooks/commit-msg.sh`）。
 
-> 信息分层已毕业（ADR-0014，2026-12-16 accepted；提案 docs/proposals/agents-info-layering 已 adopted）：
-> 提交与推送、评审、文档写回、多工作树、分支操作与同步、远端重写对齐六类规程的操作步骤以
+> 信息分层已毕业（ADR-0014，D2 清单由 ADR-0016 更新；提案 docs/proposals/agents-info-layering 已 adopted）：
+> 提交与推送、评审、Herdr 协作、文档写回、多工作树、分支操作与同步、远端重写对齐七类规程的操作步骤以
 > `.agents/skills/` 下的项目 skill 为真源，本文只留其硬约束与指针；其余规程仍在本文。
 
 ## 流程骨架（每步的停点见「强制停点表」，细则按触发读 skill）
@@ -18,7 +18,7 @@
 2. **写代码**：受硬约束（工具链边界、Go 分层、契约与生成物）
 3. **自证**：跑「验证命令」表
 4. **提交 / 推送 / 开 PR**：先读 skill `commit-push`（`.agents/skills/commit-push/SKILL.md`），再逐项过停点表的提交与推送各行；trailer 与 scope 见「提交词表」
-5. **PR 创建后**：按清单 1 写回（先读 skill `docs-writeback`：`.agents/skills/docs-writeback/SKILL.md`），PASS 前完成；评审与修正先读 skill `review-protocol`（`.agents/skills/review-protocol/SKILL.md`）
+5. **PR 创建后**：按清单 1 写回（先读 skill `docs-writeback`：`.agents/skills/docs-writeback/SKILL.md`），PASS 前完成；评审与修正先读 skill `review-protocol`（`.agents/skills/review-protocol/SKILL.md`）；外部 Agent 编排另读 `.agents/skills/herdr-collaboration/SKILL.md`
 6. **合并**：先读 skill `branch-sync`（`.agents/skills/branch-sync/SKILL.md`），取得合并授权后执行；打 tag、`dev → main`、回滚另过「破坏性操作」停点，hotfix 与 backport 的操作同见该 skill
 
 ## 强制停点表
@@ -52,7 +52,7 @@ proposals/agent-confirmation-chain，毕业后取代相关条目。责任链演�
 
 ## 流程规程索引（已迁入 skill 的规程）
 
-六类规程的操作步骤以所列 skill 为真源（改动同本文件）；此处只留硬约束。冲突时，停点、授权边界与词表以本文件为准，
+七类规程的操作步骤以所列 skill 为真源（改动同本文件）；此处只留硬约束。冲突时，停点、授权边界与词表以本文件为准，
 操作细节以 skill 为准。
 
 ### 提交、推送与开 PR
@@ -67,7 +67,12 @@ proposals/agent-confirmation-chain，毕业后取代相关条目。责任链演�
 - `REVIEW: PASS` 是评审结论，不是 GitHub approval；合并前须取得有效 PASS（停点「PR 评审」）
 - PASS 后 PR 标题/描述冻结：任何编辑作废 PASS，必须重新 PASS 并重新快照
 - 人类授权后 agent 可执行合并（跑脚本）；未授权不得 merge
-- 程序真源：`.agents/skills/review-protocol/SKILL.md`（评审协议、commit 级评审署名、SPEC-0003 演练入口）
+- 程序真源：`.agents/skills/review-protocol/SKILL.md`（评审协议、commit 级评审署名）
+
+### Herdr 协作
+
+- 选择外部 Agent 评审后或管理 Herdr 评审席位时，先读 `.agents/skills/herdr-collaboration/SKILL.md`（ADR-0016）
+- 评审停点、互审资格和署名规则照常适用。固定席位仍为显式演练入口
 
 ### 文档写回
 

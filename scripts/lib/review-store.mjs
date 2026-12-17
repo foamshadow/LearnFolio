@@ -53,6 +53,8 @@ export function openStore(socket, initRoot) {
   // Never hold a transaction across prompt delivery. A crash after "sending"
   // leaves a visible, exclusive claim even when the CLI returned no result.
   function exclusive(fn) {
+    // Nested updates join the outer handoff transaction. Propagate errors for rollback.
+    if (db.isTransaction) return fn()
     db.exec('BEGIN IMMEDIATE')
     try {
       const result = fn()

@@ -27,6 +27,7 @@ function fixture(t) {
   t.after(() => store.close())
   const a = {
     name,
+    label: name,
     workspace_id: 'w',
     pane_id: 'w:p1',
     tab_id: 'pool',
@@ -36,7 +37,13 @@ function fixture(t) {
     agent_status: 'idle',
     agent_session: { value: 'abc' },
   }
-  const author = { workspace_id: 'w', pane_id: 'w:p2', terminal_id: 't2', tab_id: 'author' }
+  const author = {
+    cwd: process.cwd(),
+    workspace_id: 'w',
+    pane_id: 'w:p2',
+    terminal_id: 't2',
+    tab_id: 'author',
+  }
   const state = {
     a,
     author,
@@ -49,8 +56,13 @@ function fixture(t) {
   let checks = 0
   function fake(cmd, op, id, text) {
     switch (cmd + ' ' + op) {
+      case 'workspace list':
+        return { workspaces: [{ workspace_id: 'w', label: 'Rust' }] }
       case 'pane current':
-        return { pane: state.caller }
+        assert.equal(id, '--current')
+        state.onCurrent?.()
+
+        return { pane: { ...state.caller } }
       case 'pane get':
         return { pane: a }
       case 'agent get':
@@ -84,6 +96,35 @@ function fixture(t) {
   return state
 }
 
+test('foreign or unknown author directory blocks new, bind and dispatch before side effects', (t) => {
+  const f = fixture(t)
+  f.author.foreground_cwd = sandbox(t)
+  for (const act of [
+    () => f.exec('new', 'shared', name),
+    () => f.exec('new', 'private', name),
+    () => f.exec('bind', name),
+    f.send,
+  ]) {
+    assert.throws(act, /workspace mismatch: Rust .*pane=w:p2/)
+  }
+  delete f.author.cwd
+  delete f.author.foreground_cwd
+  assert.throws(f.send, /workspace mismatch/)
+  assert.deepEqual(f.store.list(), [])
+  assert.deepEqual(f.delivered, [])
+})
+
+test('author moving before delivery cancels the reservation', (t) => {
+  const f = fixture(t)
+  let reads = 0
+  f.onCurrent = () => {
+    if (++reads === 2) f.author.tab_id = 'changed'
+  }
+  assert.throws(f.send, /author moved/)
+  assert.deepEqual(f.store.list(), [])
+  assert.deepEqual(f.delivered, [])
+})
+
 test('a lost root cannot silently reset locks, a changed claim cannot be released', (t) => {
   const dir = sandbox(t)
   const socket = join(dir, 'server.sock')
@@ -98,11 +139,14 @@ test('a lost root cannot silently reset locks, a changed claim cannot be release
     f.store.update(id, (row) => {
       row.phase = 'acknowledged'
     })
-  assert.throws(() => f.exec('release', id, '--confirmed-stopped'), /claim changed/)
+  assert.throws(() => f.exec('cleanup', id, '--confirmed-stopped'), /claim changed/)
   assert.equal(f.store.get(id).active, true)
   f.onInspect = undefined
   f.a.name = 'rv-pi-99'
-  f.exec('release', id, '--confirmed-stopped')
+  assert.throws(() => f.exec('release', id, '--confirmed-stopped'), /cleanup confirmation/)
+  f.a.name = name
+  const { cleanup } = f.exec('cleanup', id, '--confirmed-stopped')
+  f.exec('release', id, '--cleaned', cleanup.token)
   assert.equal(f.store.get(id).active, false)
 })
 
@@ -193,7 +237,10 @@ test('failed preflight frees claim, uncertain delivery survives author exit and 
   f.panes = []
   assert.throws(() => f.exec('release', id, '--confirmed-stopped'), /still exists/)
   f.panes = [f.a]
-  f.exec('release', id, '--confirmed-stopped')
+  assert.throws(() => f.exec('release', id, '--confirmed-stopped'), /cleanup confirmation/)
+  f.a.name = name
+  const { cleanup } = f.exec('cleanup', id, '--confirmed-stopped')
+  f.exec('release', id, '--cleaned', cleanup.token)
   assert.equal(f.store.list().length, 0)
 })
 
@@ -215,7 +262,9 @@ test('ACK and receipt bound to reviewer, late results and old release cannot aff
   assert.throws(() => f.exec('release', id), /busy/)
   f.a.agent_status = 'done'
   f.caller = f.author
-  f.exec('release', id)
+  assert.throws(() => f.exec('release', id), /cleanup confirmation/)
+  const { cleanup } = f.exec('cleanup', id)
+  f.exec('release', id, '--cleaned', cleanup.token)
   assert.deepEqual(f.exec('verify', id).actual, expected)
   const next = f.send()
   assert.notEqual(next.id, id)
@@ -315,4 +364,181 @@ test('PR hash preserves trailing newline and a receipt must match the posted rev
   f.snapshot = { ...expected, hash: 'changed' }
   assert.throws(() => f.exec('check', id), /drift/)
   assert.equal(f.store.get(id).result.verdict, 'ABORTED')
+})
+
+test('creation follows the caller or an explicit project pane, independent of focus', (t) => {
+  const f = fixture(t)
+  const author = {
+    ...f.author,
+    workspace_id: 'project',
+    tab_id: 'project:t1',
+    pane_id: 'project:p1',
+    terminal_id: 'project-author',
+  }
+  const active = { ...f.author }
+  const effects = []
+  let change = false
+  const exec = commands(f.store, (cmd, op, id, value) => {
+    switch (cmd + ' ' + op) {
+      case 'pane current':
+        return { pane: { ...active } }
+      case 'pane get':
+        return { pane: { ...author } }
+      case 'workspace list':
+        return { workspaces: [] }
+      case 'agent list':
+        return { agents: [] }
+      case 'pane list':
+        return { panes: [] }
+      case 'tab get':
+        if (change) author.terminal_id = 'replaced'
+        return {
+          tab: {
+            workspace_id: id === 'author' ? 'w' : 'project',
+            label: id === 'project:t9' ? 'review-pool-01' : 'author',
+          },
+        }
+      case 'pane layout':
+        return { layout: { panes: [{ pane_id: value, rect: { width: 160, height: 40 } }] } }
+      case 'pane split': {
+        effects.push(id)
+        const src = id === author.pane_id ? author : active
+        return { pane: { ...src, pane_id: id + 'x', terminal_id: id + 'term' } }
+      }
+      case 'pane rename':
+        return {}
+      case 'tab list':
+        assert.equal(value, 'project')
+        return { tabs: [] }
+      case 'tab create':
+        effects.push(value)
+        return {
+          root_pane: {
+            workspace_id: value,
+            tab_id: 'project:t9',
+            pane_id: 'project:p9',
+            terminal_id: 'pool-term',
+          },
+        }
+      default:
+        throw Error(cmd + ' ' + op)
+    }
+  })
+  const args = ['--author-pane', 'project:p1']
+  assert.equal(exec('new', 'private', name).workspace, 'w')
+  active.cwd = sandbox(t)
+  assert.throws(() => exec('new', 'private', name), /workspace mismatch/)
+  assert.equal(exec('new', 'private', 'rv-pi-02', ...args).tab, author.tab_id)
+  assert.equal(f.store.owner('project:p1term'), author.terminal_id)
+  assert.equal(exec('new', 'shared', 'rv-pi-03', ...args).workspace, 'project')
+  assert.equal(f.store.owner('pool-term'), undefined)
+  assert.throws(() => exec('bind', name, ...args), /author selection/)
+  assert.throws(
+    () => exec('send', 'private', name, reviewer, 'commit', ...args),
+    /author selection/,
+  )
+  assert.throws(() => exec('new', 'private', name, '--author-pane'), /usage|node scripts/)
+  change = true
+  assert.throws(() => exec('new', 'private', name, ...args), /author moved/)
+  author.cwd = active.cwd
+  assert.throws(() => exec('new', 'shared', name, ...args), /workspace mismatch/)
+  assert.deepEqual(effects, ['w:p2', 'project:p1', 'project'])
+})
+
+function completed(f) {
+  const r = f.send()
+  f.caller = f.a
+  f.exec('ack', r.id)
+  f.exec('finish', r.id, reviewer, 'BLOCKED', 'revise')
+  f.caller = f.author
+  return r.id
+}
+
+test('repeat transfers exclusive ownership, preserving the old round on failure', (t) => {
+  const f = fixture(t)
+  const id = completed(f)
+  const repeat = () => f.exec('repeat', id, 'commit')
+  f.caller = { ...f.author, terminal_id: 'stranger' }
+  assert.throws(repeat, /same author/)
+  assert.throws(() => f.exec('cleanup', id), /original author/)
+  f.caller = f.author
+  f.snapshot.tree = 'revised'
+  const original = f.store.reserve
+  f.store.reserve = () => {
+    throw Error('insert failed')
+  }
+  assert.throws(repeat, /insert failed/)
+  f.store.reserve = original
+  assert.throws(f.send, /claimed/)
+  const next = repeat()
+  assert.equal(next.previous, id)
+  assert.equal(next.expected.tree, 'revised')
+  assert.equal(f.store.get(id).next, next.id)
+  assert.equal(f.store.get(id).expected.tree, 'index')
+  assert.deepEqual(
+    f.store.list().map((r) => r.id),
+    [next.id],
+  )
+  assert.throws(repeat, /not ready/)
+  assert.throws(() => f.exec('release', id, '--confirmed-stopped'), /released/)
+  assert.throws(f.send, /claimed/)
+})
+
+test('cleanup requires a fresh attestation, same reviewer, operator and idle label', (t) => {
+  const f = fixture(t)
+  const id = completed(f)
+  const token = f.exec('cleanup', id).cleanup.token
+  const release = () => f.exec('release', id, '--cleaned', token)
+  assert.throws(() => f.exec('cleanup', id), /unavailable/)
+  assert.throws(() => f.exec('repeat', id, 'commit'), /not ready/)
+  assert.throws(() => f.exec('release', id, '--confirmed-stopped'), /confirmation/)
+  assert.throws(() => f.exec('release', id, '--cleaned', 'old'), /confirmation/)
+  f.a.label = 'busy'
+  assert.throws(release, /label/)
+  f.a.label = name
+  f.a.agent_status = 'working'
+  assert.throws(release, /busy/)
+  f.a.agent_status = 'idle'
+  f.a.agent_session.value = 'other'
+  assert.throws(release, /changed/)
+  f.a.agent_session.value = 'abc'
+  assert.throws(f.send, /claimed/)
+  f.caller = { ...f.author, terminal_id: 'recovery' }
+  assert.throws(release, /operator/)
+  const recovered = f.exec('cleanup', id, '--confirmed-stopped')
+  assert.throws(release, /confirmation/)
+  f.exec('release', id, '--cleaned', recovered.cleanup.token)
+  assert.throws(release, /released/)
+  assert.ok(f.send().active)
+})
+
+test('uncertain delivery retains the replacement claim and rejects late replies during cleanup', (t) => {
+  const f = fixture(t)
+  const id = completed(f)
+  f.timeout = true
+  assert.throws(() => f.exec('repeat', id, 'commit'), /delivery unknown/)
+  const [next] = f.store.list()
+  assert.equal(next.previous, id)
+  assert.throws(() => f.exec('cleanup', next.id), /uncertain/)
+  f.exec('cleanup', next.id, '--confirmed-stopped')
+  f.caller = f.a
+  assert.throws(() => f.exec('ack', next.id), /ended/)
+  assert.throws(() => f.exec('abort', next.id, 'late'), /ended/)
+})
+
+test('Pi without a session ID survives the SQLite JSON round trip', (t) => {
+  const f = fixture(t)
+  delete f.a.agent_session
+  const id = completed(f)
+  assert.equal(f.exec('repeat', id, 'commit').target.session, null)
+})
+
+test('confirmed new session is recorded separately from compaction', (t) => {
+  const f = fixture(t)
+  const id = completed(f)
+  const { cleanup } = f.exec('cleanup', id)
+  assert.throws(() => f.exec('release', id, '--new-session', 'stale'), /confirmation/)
+  const released = f.exec('release', id, '--new-session', cleanup.token)
+  assert.equal(released.cleanup.method, 'new-session')
+  assert.equal(released.active, false)
 })

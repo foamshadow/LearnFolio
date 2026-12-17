@@ -3,8 +3,9 @@ import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { lifecycle } from './lib/review-lifecycle.mjs'
 import { openStore } from './lib/review-store.mjs'
-import { seats, requireValue } from './lib/review-seats.mjs'
+import { checkedAuthor, seats, requireValue } from './lib/review-seats.mjs'
 import {
   run,
   subject,
@@ -15,11 +16,25 @@ import {
 } from './lib/review-snapshot.mjs'
 
 const usage = `node scripts/herdr-review.mjs
-  init ABSOLUTE_ROOT | new shared|private NAME | bind NAME
+  workspace [--author-pane ID] | init ABSOLUTE_ROOT
+  new shared|private NAME [--author-pane ID] | bind NAME
   send shared|private NAME HARNESS:MODEL commit|pr [NUMBER]
-  status [ID] | release ID [--confirmed-stopped] | verify ID [COMMIT_SHA]
+  repeat ID commit|pr [NUMBER] | cleanup ID [--confirmed-stopped]
+  release ID --cleaned|--new-session TOKEN | release ID --confirmed-stopped
+  status [ID] | verify ID [COMMIT_SHA]
   ack ID | check ID | finish ID HARNESS:MODEL PASS|BLOCKED FINDINGS_OR_URL
   abort ID REASON`
+
+function creationAnchor(args) {
+  if (!args.length) return undefined
+  requireValue(
+    args.length === 2 &&
+      args[0] === '--author-pane' &&
+      /^[a-zA-Z0-9_-]+:p[a-zA-Z0-9_-]+$/.test(args[1]),
+    usage,
+  )
+  return args[1]
+}
 
 function message(r) {
   const cli = 'node ' + "'" + fileURLToPath(import.meta.url).replaceAll("'", "'\\''") + "' "
@@ -41,15 +56,25 @@ ${review}
 
 export function commands(store, herdr, io = { snapshot, checkComment, checkCommit }) {
   const seat = seats(herdr, store)
-  function dispatch(scope, name, key, object) {
-    const caller = seat.caller()
+  const life = lifecycle(store, seat, herdr)
+  function dispatch(scope, name, key, object, prior) {
+    const caller = checkedAuthor(herdr)
     const author = {
       pane: caller.pane_id,
       terminal: caller.terminal_id,
       workspace: caller.workspace_id,
     }
     const target = seat.resolve(scope, name, caller)
+    if (prior) {
+      requireValue(
+        isDeepStrictEqual(prior.author, author) &&
+          isDeepStrictEqual(prior.target, target) &&
+          isDeepStrictEqual(prior.object, object),
+        'repeat requires the same author, reviewer and review object',
+      )
+    }
     const r = {
+      ...(prior && { previous: prior.id }),
       id: randomUUID(),
       active: true,
       phase: 'reserved',
@@ -62,24 +87,27 @@ export function commands(store, herdr, io = { snapshot, checkComment, checkCommi
       expected: io.snapshot(object),
     }
     const prompt = message(r)
-    store.reserve(r)
+    if (!prior) store.reserve(r)
     try {
       requireValue(
         isDeepStrictEqual(io.snapshot(object), r.expected),
         'snapshot changed before dispatch',
+      )
+      const now = checkedAuthor(herdr)
+      requireValue(
+        ['workspace_id', 'tab_id', 'pane_id', 'terminal_id'].every((k) => now[k] === caller[k]),
+        'author moved before dispatch',
       )
       // PID, session and terminal guard against reused agent names and moved panes.
       requireValue(
         isDeepStrictEqual(seat.resolve(scope, name, caller), target),
         'seat changed before dispatch',
       )
-      store.update(r.id, (row) => {
-        requireValue(row.phase === 'reserved', 'lost reservation')
-        row.phase = 'sending'
-      })
+      life.deliver(r, prior)
     } catch (e) {
-      if (store.get(r.id).active)
+      if (!prior && store.get(r.id).active)
         store.update(r.id, (row) => {
+          requireValue(row.phase === 'reserved', 'claim changed')
           row.phase = 'unsent'
           row.active = false
         })
@@ -102,7 +130,7 @@ export function commands(store, herdr, io = { snapshot, checkComment, checkCommi
       return actual
     } catch (e) {
       store.update(r.id, (row) => {
-        requireValue(!row.result, 'request ended')
+        requireValue(!row.cleanup && !row.result, 'request ended')
         row.result = { verdict: 'ABORTED', actual: actual ?? null, detail: e.message }
         row.phase = 'aborted'
       })
@@ -112,12 +140,12 @@ export function commands(store, herdr, io = { snapshot, checkComment, checkCommi
 
   function respond(action, id, key, verdict, detail) {
     const r = store.get(id)
-    requireValue(r.active && !r.result, 'request ended')
+    requireValue(r.active && !r.cleanup && !r.result, 'request ended')
     seat.assertReviewer(r.target)
     if (action === 'abort') {
       requireValue(key, 'reason required')
       return store.update(id, (row) => {
-        requireValue(!row.result, 'request ended')
+        requireValue(!row.cleanup && !row.result, 'request ended')
         row.phase = 'aborted'
         row.result = { verdict: 'ABORTED', detail: key }
       })
@@ -165,11 +193,15 @@ export function commands(store, herdr, io = { snapshot, checkComment, checkCommi
 
   return function execute(action, ...args) {
     const [id, param, key, kind, number] = args
+    requireValue(
+      action === 'new' || !args.includes('--author-pane'),
+      'author selection only supports workspace and new',
+    )
     switch (action) {
       case 'init':
         return { root: store.root }
       case 'new':
-        return store.exclusive(() => seat.create(id, param))
+        return store.exclusive(() => seat.create(id, param, creationAnchor(args.slice(2))))
       case 'bind':
         return seat.bind(id)
       case 'status':
@@ -183,18 +215,18 @@ export function commands(store, herdr, io = { snapshot, checkComment, checkCommi
         return respond(action, ...args)
       case 'verify':
         return verify(id, param)
-      case 'release': {
-        const before = store.get(id)
-        requireValue(before.active, 'request already released')
-        // Slow Herdr calls must not block ACKs for unrelated seats. Revalidate
-        // ownership AND phase under the write lock (reserved may now be sending).
-        seat.checkRelease(before, param === '--confirmed-stopped')
-        return store.update(id, (row) => {
-          requireValue(isDeepStrictEqual(before, row), 'claim changed; inspect status again')
-          row.active = false
-          row.released = new Date().toISOString()
-        })
+      case 'repeat': {
+        const prior = life.previous(id)
+        return dispatch(prior.scope, prior.target.name, prior.reviewer, subject(param, key), prior)
       }
+      case 'cleanup':
+        requireValue(
+          args.length === 1 || (args.length === 2 && param === '--confirmed-stopped'),
+          usage,
+        )
+        return life.cleanup(id, param === '--confirmed-stopped')
+      case 'release':
+        return life.release(id, param, key)
       default:
         throw Error(usage)
     }
@@ -207,8 +239,19 @@ function main([action, ...args]) {
   const socket = run('herdr', ['status', 'server']).match(/^socket: (\/.+)$/m)?.[1]
   requireValue(socket, 'no local Herdr server socket')
   if (action === 'init') requireValue(args.length === 1, usage)
-  const store = openStore(socket, action === 'init' ? args[0] : undefined)
   const herdr = (...argv) => JSON.parse(run('herdr', argv)).result
+  if (action === 'workspace') {
+    const p = checkedAuthor(herdr, creationAnchor(args))
+    return console.log(
+      JSON.stringify({
+        workspace: p.workspace_id,
+        tab: p.tab_id,
+        pane: p.pane_id,
+        cwd: p.foreground_cwd || p.cwd,
+      }),
+    )
+  }
+  const store = openStore(socket, action === 'init' ? args[0] : undefined)
   try {
     console.log(JSON.stringify(commands(store, herdr)(action, ...args), null, 2))
   } finally {

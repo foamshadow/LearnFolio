@@ -1,7 +1,7 @@
 ---
 id: ADR-0014
 title: "AGENTS 信息分层：常驻规则、共享词表与按需加载规程"
-status: accepted
+status: deprecated
 date: 2026-12-08
 author: foamshadow
 tags: [se-arch]

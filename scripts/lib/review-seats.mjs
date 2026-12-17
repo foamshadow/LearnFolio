@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process'
+import { realpathSync } from 'node:fs'
+import { isAbsolute } from 'node:path'
+
 const pool = /^review-pool-([0-9]+)$/
 const seat = /^rv-([a-z][a-z0-9]*)-[0-9]+$/
 
@@ -15,6 +19,50 @@ export function poolPlan(tabs) {
   function number(t) {
     return Number(pool.exec(t.label)[1])
   }
+}
+
+// A shell may inherit Herdr IDs from an unrelated project. Focus and tab
+// labels are mutable, while linked worktrees share one physical Git directory.
+function commonDir(cwd) {
+  if (!cwd || !isAbsolute(cwd)) return null
+  try {
+    const env = { ...process.env }
+    for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR']) delete env[key]
+    return realpathSync(
+      execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], {
+        cwd,
+        env,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+        timeout: 5000,
+      }).trimEnd(),
+    )
+  } catch {
+    return null
+  }
+}
+
+export function checkedAuthor(herdr, anchor) {
+  const p = anchor ? herdr('pane', 'get', anchor).pane : herdr('pane', 'current', '--current').pane
+  requireValue(!anchor || p.pane_id === anchor, 'author pane changed')
+  const cwd = p.foreground_cwd || p.cwd
+  const project = commonDir(process.cwd())
+  if (
+    !p.workspace_id ||
+    !p.tab_id ||
+    !p.pane_id ||
+    !p.terminal_id ||
+    !project ||
+    commonDir(cwd) !== project
+  ) {
+    const label = herdr('workspace', 'list').workspaces.find(
+      (w) => w.workspace_id === p.workspace_id,
+    )?.label
+    throw Error(
+      `Herdr workspace mismatch: ${label ?? '?'} (${p.workspace_id}) tab=${p.tab_id} pane=${p.pane_id} cwd=${cwd ?? '?'}; command cwd=${process.cwd()}. Run from a pane in the same repository; switching focus alone does not change the caller.`,
+    )
+  }
+  return p
 }
 
 export function seats(herdr, store) {
@@ -46,7 +94,7 @@ export function seats(herdr, store) {
 
   // Bind an existing seat only on explicit adoption by its creator.
   function bind(name) {
-    const author = caller()
+    const author = checkedAuthor(herdr)
     requireValue(seat.test(name), 'invalid seat')
     const p = herdr('agent', 'get', name).agent
     location('private', p, author)
@@ -90,7 +138,7 @@ export function seats(herdr, store) {
       workspace: p.workspace_id,
       tab: p.tab_id,
       pid,
-      session: a.agent_session?.value,
+      session: a.agent_session?.value ?? null,
     }
   }
 
@@ -137,21 +185,33 @@ export function seats(herdr, store) {
         ['idle', 'done'].includes(a.agent_status),
       'moved, changed or busy reviewer',
     )
+    return a
   }
 
-  function create(scope, name) {
-    const author = caller()
+  function create(scope, name, anchor) {
+    const author = checkedAuthor(herdr, anchor)
     requireValue(seat.test(name) && ['shared', 'private'].includes(scope), 'invalid scope or seat')
     requireValue(
       !herdr('agent', 'list').agents.some((a) => a.name === name) &&
         !panes().some((p) => p.label === name),
       'seat exists',
     )
+    const authorTab = tab(author.tab_id)
+    requireValue(
+      authorTab.workspace_id === author.workspace_id &&
+        !pool.test(authorTab.label) &&
+        !store.owner(author.terminal_id) &&
+        !seat.test(author.label),
+      'reviewer cannot anchor a new seat',
+    )
+    const live = checkedAuthor(herdr, anchor)
+    requireValue(
+      ['workspace_id', 'tab_id', 'pane_id', 'terminal_id'].every((k) => live[k] === author[k]),
+      'author moved before creation',
+    )
     let p
     if (scope === 'private') {
-      requireValue(!pool.test(tab(author.tab_id).label), 'author tab cannot be a pool')
       p = split(author.pane_id)
-      store.bind(p.terminal_id, author.terminal_id)
     } else {
       const ws = author.workspace_id
       const plan = poolPlan(herdr('tab', 'list', '--workspace', ws).tabs)
@@ -168,15 +228,25 @@ export function seats(herdr, store) {
           '--no-focus',
         ).root_pane
       } else {
-        const first = panes().find((x) => x.tab_id === plan.tab)
+        const first = panes().find((x) => x.workspace_id === ws && x.tab_id === plan.tab)
+        requireValue(first, 'pool tab changed')
         const layout = herdr('pane', 'layout', '--pane', first.pane_id).layout
         const area = (x) => x.rect.width * x.rect.height
         requireValue(layout.panes.length < 4, 'pool filled concurrently')
         p = split(layout.panes.sort((a, b) => area(b) - area(a))[0].pane_id)
       }
     }
+    location(scope, p, author)
+    if (scope === 'private') store.bind(p.terminal_id, author.terminal_id)
     herdr('pane', 'rename', p.pane_id, name)
-    return { name, pane: p.pane_id, tab: p.tab_id, terminal: p.terminal_id }
+    return {
+      name,
+      workspace: p.workspace_id,
+      author: author.pane_id,
+      pane: p.pane_id,
+      tab: p.tab_id,
+      terminal: p.terminal_id,
+    }
   }
 
   function split(id) {
