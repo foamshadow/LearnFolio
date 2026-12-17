@@ -57,7 +57,7 @@ related: [docs/proposals/agents-info-layering.md, ADR-0014, ADR-0007, ADR-0008, 
   毕业前版根文件（364 行 / 30,848 B）；② r1 评审复审复跑（Codex CLI 0.178.0，用本机配置、
   未单独隔离 CODEX_HOME），实测对象 = 本批当前版根文件（blob b6d81e4，365 行 / 30,843 B），
   首末行 + 16 个二级标题 + 6 条 skill 路径共 24 项全命中
-- 本机环境缺 pnpm，`task ci` 全量跑不了；本批（含 r1 修正）为纯文档改动，验证 =
+- 本机环境缺 pnpm，`task ci` 全量跑不了；本批（含 r1 / r2 修正）为纯文档改动，验证 =
   轻量自检（悬空引用扫描 / 编号与状态自洽 / 词表键合法），以 PR CI 结果为准
 
 ## 经验
@@ -74,3 +74,4 @@ related: [docs/proposals/agents-info-layering.md, ADR-0014, ADR-0007, ADR-0008, 
 | 轮次 | 对象 | 评审者 | 类型 | 结论与处置 |
 | --- | --- | --- | --- | --- |
 | r1 | 02b6772 | Codex:gpt-6.3-astra | PR 级评审，REVIEW: BLOCKED（2B + 1N） | B1 doc-system 设计七对同一冲突给出两种裁决（149 / 168 行一律按 AGENTS vs 151 行与 ADR-0014 D3 分域），且试点条只列首批四类 → 设计七规定句补分域收窄、误区 1 改分域裁决口径、试点条补次批两类并指 D2 完整清单；B2 ADR-0014 五处指向已指针化提案的 §5 / §6 / §7–§9 悬空 → 删节号（内容已并入本篇）、验收出处切指 journal 毕业篇附录、补记说明补毕业前版 fa5faaf 指针；N1 两次加载验收未标版本 → 如实记账分记版本。修正以 REVIEW-FIX 回执报复审 |
+| r2 | 1728d65 | Codex:gpt-6.3-astra | PR 级评审，REVIEW: BLOCKED（B1 残留冲突，B2 / N1 核验解决），两轮到限升级人类裁决 | B1 设计七 149 行规定句仍为「优先级固定 AGENTS > ADR > guides、冲突以 AGENTS 为准」，括注只收窄操作步骤域，与 ADR-0014 D3 / docs/README 真源层级的分域裁决冲突（例：AGENTS 复述面 vs docs/README 编号协议两处给相反答案）→ 人类裁决（2026-12-17）：按评审建议文本替换维护触发器前的规定句（按域指向 docs/README『真源层级』与 ADR-0014 D3，保留维护触发器），并授权 r3 复审 |
