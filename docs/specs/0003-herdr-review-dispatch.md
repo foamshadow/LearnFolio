@@ -1,9 +1,9 @@
 ---
 id: SPEC-0003
 title: "herdr 评审派发工具"
-status: draft
+status: ready
 author: foamshadow
-date: ""
+date: 2026-12-17
 tags: [se-arch, tool-herdr]
 source: "docs/proposals/herdr-collaboration.md"
 related: [ADR-0011, ADR-0013, docs/proposals/herdr-collaboration.md]
@@ -61,3 +61,5 @@ superseded-by: ""
 - 2026-12-14 补充席位布局、认领回收和快照异常验收。
 - 2026-12-14 补充共享评审 tab 容量与分流验收。
 - 2026-12-14 增加席位发现隔离、认领配置和跨 workspace 移动验收。
+- 2026-12-17 `draft → ready`。codeever（核心成员，非登记作者）批准就绪；实现与演练缺口
+  属提案毕业层（2026-12-16 毕业核对在案），由任务分解 t1 交付与验收。

@@ -219,3 +219,9 @@ LearnFolio 是公开仓库。成员提交首次推送到公开远端就可能被
   的标准 PASS。补充作者短名映射，供试点脚本和分支校验使用。
 - 2026-12-14 根据 PR #76 评审保留参考 feat 改写前的 tip，并补充 GitHub 自动删分支后的
   落地复验与证据保留场景。
+- 2026-12-16 毕业核对（协作分支交接后首轮，codeever 审定 / ClaudeCode:glm-5.3-flash 执行）：
+  §7 毕业条件逐条对照仓库现状——试点前置规则 PR 未落地（AGENTS 分支词表仍七类、
+  `check-title.sh` 方向矩阵无 learn 变体、SPEC-0001-A5 无变更记录），`scripts/learn-finalize.sh`
+  与 merge.sh 的 learn 核验不存在，配套试点规格《学习分支工作流试点》（draft）t1–t4 未开工、
+  A1–A7 未勾选，真实批次与演练矩阵无一发生。**不满足毕业条件，维持 draft**；缺口明细见
+  journal `2026-12-16-codeever-proposal-graduation-audit.md`。
