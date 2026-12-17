@@ -315,16 +315,17 @@ task ci
 它按顺序执行：
 
 1. `task check:catalog`：检查 `apps/*`、`packages/*` 的直接依赖是否都写成 `catalog:` 或 `workspace:`；
-2. `pnpm --filter @learnfolio/web lint`；
-3. `pnpm --filter @learnfolio/web format:check`（Prettier）；
-4. `pnpm --filter @learnfolio/web typecheck`（`nuxt typecheck` + `vue-tsc`）；
-5. `pnpm --filter @learnfolio/web build`；
-6. `cd apps/api && go build ./...`；
-7. `cd apps/api && go test ./...`；
-8. `cd apps/api && golangci-lint run ./...`；
-9. `task gen:check`。
+2. `task test:merge`、`task test:retract` 和 `task test:herdr`（隔离自测，无需登录 GitHub 或运行 Herdr）；
+3. `pnpm --filter @learnfolio/web lint`；
+4. `pnpm --filter @learnfolio/web format:check`（Prettier）；
+5. `pnpm --filter @learnfolio/web typecheck`（`nuxt typecheck` + `vue-tsc`）；
+6. `pnpm --filter @learnfolio/web build`；
+7. `cd apps/api && go build ./...`；
+8. `cd apps/api && go test ./...`；
+9. `cd apps/api && golangci-lint run ./...`；
+10. `task gen:check`。
 
-全绿再 push。CI 的 web job 调 `task check:catalog` + `task ci:web`；api job 调 `task setup:go` + `task ci:api`，不是另一套手写清单。
+全绿再 push。CI 的 web job 调 `task check:catalog`、`task test:herdr` 和 `task ci:web`；api job 调 `task setup:go` + `task ci:api`，不是另一套手写清单。
 
 commit / push 的授权模型见 `AGENTS.md`「强制停点表」与 [ADR-0007](../adr/0007-collaboration-authorization.md)；能跑通不等于能直接推。
 
@@ -361,7 +362,7 @@ gh auth status  # 应显示已登录账号
 
 gh 是合并与评审的命令行底座：`task merge` / `task retract`（`scripts/merge.sh`、`scripts/retract.sh`）用 `gh pr` API 做 PASS 快照校验与合并执行；评审者发 `REVIEW:` 状态评论、作者拉评审结论（`gh pr view --comments`）也走它。没有 gh，合并链路从 `task merge` 第一步就断——这也是它属于主线上手链而不是可选项的原因。
 
-**herdr（可选，多 agent 协作时安装）**：terminal workspace manager for AI coding agents——把终端组织成 workspace / tab / pane，识别 pane 里跑的 coding agent 并暴露 `idle` / `working` / `blocked` / `done` 生命周期状态。本仓库用它做评审编排：review=外部 agent 时，现行席位命名、互传与回收见 [评审规程](../../.agents/skills/review-protocol/SKILL.md)，固定名称席位的演练见 [herdr 协作编排提案](../proposals/herdr-collaboration.md)；不在 herdr 环境里时不检测、不编排，评审退回人工。
+**herdr（可选，多 agent 协作时安装）**：terminal workspace manager for AI coding agents——把终端组织成 workspace / tab / pane，识别 pane 里跑的 coding agent 并暴露 `idle` / `working` / `blocked` / `done` 生命周期状态。本仓库用它做评审编排：review=外部 agent 时，现行席位命名、互传与回收见 [评审规程](../../.agents/skills/review-protocol/SKILL.md)，固定名称席位通过同一规程的 SPEC-0003 演练入口单独启用。演练需要 Linux 本机 Herdr、仓库锁定的 Node 24 和一个实例共用的私有目录，运行 `node scripts/herdr-review.mjs --help` 可查看命令；不在 herdr 环境里时不检测、不编排，评审退回人工。
 
 ```bash
 # macOS（Homebrew）

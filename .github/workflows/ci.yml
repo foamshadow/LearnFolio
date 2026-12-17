@@ -26,6 +26,9 @@ jobs:
         with:
           filters: |
             web:
+              - 'scripts/herdr-review.mjs'
+              - 'scripts/lib/review-*.mjs'
+              - 'scripts/tests/herdr-review.test.mjs'
               - 'apps/web/**'
               - 'packages/**'
               - 'Taskfile.yml'
@@ -66,7 +69,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Workspace checks
-        run: task check:catalog
+        run: |
+          task check:catalog
+          task test:herdr
       - name: Web checks
         run: task ci:web
 

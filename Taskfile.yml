@@ -41,6 +41,7 @@ tasks:
       - task: check:catalog
       - task: test:merge
       - task: test:retract
+      - task: test:herdr
       - task: ci:web
       - task: ci:api
 
@@ -103,6 +104,11 @@ tasks:
     desc: 快照合并脚本的 fixture 自测（不触网、不合并）
     cmds:
       - bash scripts/tests/merge-snapshot-test.sh
+
+  test:herdr:
+    desc: Herdr 评审派发自测（本地临时库，不依赖在线会话或 GitHub）
+    cmds:
+      - node --test scripts/tests/herdr-review.test.mjs
 
   test:retract:
     desc: retract 提示 commit 的 fixture 自测（不触网、不动 ruleset）

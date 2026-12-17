@@ -155,7 +155,7 @@ pull_request 事件（对 PR 检查，结果挂 head SHA）      push 事件（d
   ① 看 ci-ok 日志首行的结果快照（`event=… changes=… …`）与 `::error::` 注解——哪个 job 红 / 被跳过 / 期望什么，一眼可得；② 对照矩阵判"这次触发下它该不该 skipped"；③ 再进对应 job 日志定位。不要从 Checks 列表第一条往下翻。**特例**：changes 本身红（失败而非 skipped）会级联——web / api 随之被跳过、矩阵判红，此时根因在 changes 的日志，不在分端。
 
 - **"我改了根目录的文件，怎么知道会不会触发构建？"**
-  分端是否被触发由 changes 的 filters 决定；C4 已随 t1 / t2 落地（PR #36 / #40），filters 现覆盖 `apps/web/**`、`apps/api/**`、`packages/**`、`Taskfile.yml`、`.nvmrc`、`.prettierrc` / `.prettierignore`、`.github/scripts/check-catalog.mjs`、`.github/workflows/ci.yml` 与 workspace 清单（pnpm-lock / pnpm-workspace / package.json）。零散根文件（`.npmrc` / `.editorconfig` / `lefthook.yml` 等）不在表内、不触发分端构建，属已知且接受——PR 上漏网的改动由合入后 dev push 全量兜底（事后发现，见设计三）。**正确姿势**：不确定时看 ci-ok 日志首行的 `changes=` 快照，而不是猜。
+  分端是否被触发由 changes 的 filters 决定；C4 已随 t1 / t2 落地（PR #36 / #40），filters 现覆盖 `apps/web/**`、`apps/api/**`、`packages/**`、`Taskfile.yml`、`.nvmrc`、`.prettierrc` / `.prettierignore`、`.github/scripts/check-catalog.mjs`、Herdr 派发入口及测试（`scripts/herdr-review.mjs`、`scripts/lib/review-*.mjs`、`scripts/tests/herdr-review.test.mjs` 触发 web job 的 `task test:herdr`，见 SPEC-0003）、`.github/workflows/ci.yml` 与 workspace 清单（pnpm-lock / pnpm-workspace / package.json）。零散根文件（`.npmrc` / `.editorconfig` / `lefthook.yml` 等）不在表内、不触发分端构建，属已知且接受——PR 上漏网的改动由合入后 dev push 全量兜底（事后发现，见设计三）。**正确姿势**：不确定时看 ci-ok 日志首行的 `changes=` 快照，而不是猜。
 
 ## 延伸
 

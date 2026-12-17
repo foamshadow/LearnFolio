@@ -1,0 +1,220 @@
+#!/usr/bin/env node
+import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
+import { realpathSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { openStore } from './lib/review-store.mjs'
+import { seats, requireValue } from './lib/review-seats.mjs'
+import {
+  run,
+  subject,
+  snapshot,
+  reviewerKey,
+  checkComment,
+  checkCommit,
+} from './lib/review-snapshot.mjs'
+
+const usage = `node scripts/herdr-review.mjs
+  init ABSOLUTE_ROOT | new shared|private NAME | bind NAME
+  send shared|private NAME HARNESS:MODEL commit|pr [NUMBER]
+  status [ID] | release ID [--confirmed-stopped] | verify ID [COMMIT_SHA]
+  ack ID | check ID | finish ID HARNESS:MODEL PASS|BLOCKED FINDINGS_OR_URL
+  abort ID REASON`
+
+function message(r) {
+  const cli = 'node ' + "'" + fileURLToPath(import.meta.url).replaceAll("'", "'\\''") + "' "
+  const { id, reviewer, expected } = r
+  const review =
+    r.object.kind === 'commit'
+      ? `在给定工作树只读评审固定父提交与暂存树的完整差异，执行 git diff ${expected.parent} ${expected.tree}。检查所有改动，末参数填简明发现，阻塞项带证据。禁止改文件、提交或发布。`
+      : `审查给定仓库的完整 PR、标题和描述。发评审前执行 ${cli}check ${id} 重新核对，成功后立即按 review-protocol 发 COMMENTED 摘要和正式状态评论。状态首行 REVIEW: PASS 或 REVIEW: BLOCKED，以下各行顶格独立写入：
+target ${expected.head}
+body-sha256: ${expected.hash}
+request ${id}
+末行 Reviewer: ${reviewer}。完成回执末参数为正式状态评论 URL。仅允许在本 PR 发评审，禁止改文件、改 PR 元数据或合并。`
+  return `独立评审请求 ${id}。作者回传地址 ${JSON.stringify(r.author)}，通过本机请求记录回传，不向作者 pane 输入按键。
+对象 ${JSON.stringify(r.object)} 快照 ${JSON.stringify(expected)}
+确认自身署名为 ${reviewer}，先执行 ${cli}ack ${id} 核对快照并回一次 ACK，成功后同轮继续，不等回复。
+${review}
+完成时执行 ${cli}finish ${id} ${reviewer} <PASS|BLOCKED> '末参数'，结论二选一。遇对象不可读或漂移停止，不得通过。其他无法继续的异常用 ${cli}abort ${id} '原因'。不另派 agent。`
+}
+
+export function commands(store, herdr, io = { snapshot, checkComment, checkCommit }) {
+  const seat = seats(herdr, store)
+  function dispatch(scope, name, key, object) {
+    const caller = seat.caller()
+    const author = {
+      pane: caller.pane_id,
+      terminal: caller.terminal_id,
+      workspace: caller.workspace_id,
+    }
+    const target = seat.resolve(scope, name, caller)
+    const r = {
+      id: randomUUID(),
+      active: true,
+      phase: 'reserved',
+      created: new Date().toISOString(),
+      author,
+      target,
+      scope,
+      object,
+      reviewer: reviewerKey(key, name),
+      expected: io.snapshot(object),
+    }
+    const prompt = message(r)
+    store.reserve(r)
+    try {
+      requireValue(
+        isDeepStrictEqual(io.snapshot(object), r.expected),
+        'snapshot changed before dispatch',
+      )
+      // PID, session and terminal guard against reused agent names and moved panes.
+      requireValue(
+        isDeepStrictEqual(seat.resolve(scope, name, caller), target),
+        'seat changed before dispatch',
+      )
+      store.update(r.id, (row) => {
+        requireValue(row.phase === 'reserved', 'lost reservation')
+        row.phase = 'sending'
+      })
+    } catch (e) {
+      if (store.get(r.id).active)
+        store.update(r.id, (row) => {
+          row.phase = 'unsent'
+          row.active = false
+        })
+      throw e
+    }
+    try {
+      herdr('agent', 'prompt', target.pane, prompt)
+    } catch {
+      throw Error('delivery unknown; inspect status ' + r.id + ' before recovery')
+    }
+    return store.get(r.id)
+  }
+
+  // Persist a terminal error even if capturing the new snapshot fails.
+  function capture(r) {
+    let actual
+    try {
+      actual = io.snapshot(r.object)
+      requireValue(isDeepStrictEqual(actual, r.expected), 'snapshot drift')
+      return actual
+    } catch (e) {
+      store.update(r.id, (row) => {
+        requireValue(!row.result, 'request ended')
+        row.result = { verdict: 'ABORTED', actual: actual ?? null, detail: e.message }
+        row.phase = 'aborted'
+      })
+      throw e
+    }
+  }
+
+  function respond(action, id, key, verdict, detail) {
+    const r = store.get(id)
+    requireValue(r.active && !r.result, 'request ended')
+    seat.assertReviewer(r.target)
+    if (action === 'abort') {
+      requireValue(key, 'reason required')
+      return store.update(id, (row) => {
+        requireValue(!row.result, 'request ended')
+        row.phase = 'aborted'
+        row.result = { verdict: 'ABORTED', detail: key }
+      })
+    }
+    const phase = action === 'ack' ? 'sending' : 'acknowledged'
+    requireValue(r.phase === phase, 'unexpected phase')
+    if (action === 'finish') {
+      requireValue(
+        key === r.reviewer &&
+          reviewerKey(key, r.target.name) &&
+          ['PASS', 'BLOCKED'].includes(verdict) &&
+          detail?.trim(),
+        'invalid receipt',
+      )
+      if (r.object.kind === 'pr') io.checkComment(r, verdict, detail)
+    }
+    const actual = capture(r)
+    if (action === 'check') return actual
+    return store.update(id, (row) => {
+      requireValue(row.phase === phase, 'request changed')
+      if (action === 'ack') {
+        row.phase = 'acknowledged'
+        row.ack = { id, actual, at: new Date().toISOString() }
+      } else {
+        row.phase = 'finished'
+        row.result = { id, actual, reviewer: key, verdict, detail, at: new Date().toISOString() }
+      }
+    })
+  }
+
+  function verify(id, sha) {
+    const r = store.get(id)
+    requireValue(r.result?.verdict === 'PASS' && r.ack?.id === id, 'no passing receipt')
+    if (sha) {
+      requireValue(r.object.kind === 'commit', 'unexpected commit SHA')
+      return io.checkCommit(r, sha)
+    }
+    requireValue(
+      isDeepStrictEqual(io.snapshot(r.object), r.expected),
+      'snapshot drift: repeat review',
+    )
+    if (r.object.kind === 'pr') io.checkComment(r, 'PASS', r.result.detail)
+    return r.result
+  }
+
+  return function execute(action, ...args) {
+    const [id, param, key, kind, number] = args
+    switch (action) {
+      case 'init':
+        return { root: store.root }
+      case 'new':
+        return store.exclusive(() => seat.create(id, param))
+      case 'bind':
+        return seat.bind(id)
+      case 'status':
+        return id ? store.get(id) : store.list()
+      case 'send':
+        return dispatch(id, param, key, subject(kind, number))
+      case 'ack':
+      case 'check':
+      case 'abort':
+      case 'finish':
+        return respond(action, ...args)
+      case 'verify':
+        return verify(id, param)
+      case 'release':
+        return store.update(id, (row) => {
+          seat.checkRelease(row, param === '--confirmed-stopped')
+          row.active = false
+          row.released = new Date().toISOString()
+        })
+      default:
+        throw Error(usage)
+    }
+  }
+}
+
+function main([action, ...args]) {
+  if (!action || action === '--help') return console.log(usage)
+  requireValue(process.env.HERDR_ENV === '1', 'not inside Herdr')
+  const socket = run('herdr', ['status', 'server']).match(/^socket: (\/.+)$/m)?.[1]
+  requireValue(socket, 'no local Herdr server socket')
+  if (action === 'init') requireValue(args.length === 1, usage)
+  const store = openStore(socket, action === 'init' ? args[0] : undefined)
+  const herdr = (...argv) => JSON.parse(run('herdr', argv)).result
+  try {
+    console.log(JSON.stringify(commands(store, herdr)(action, ...args), null, 2))
+  } finally {
+    store.close()
+  }
+}
+
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    main(process.argv.slice(2))
+  } catch (e) {
+    console.error(e.message)
+    process.exitCode = 1
+  }
+}
