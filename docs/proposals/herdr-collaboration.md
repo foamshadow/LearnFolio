@@ -162,3 +162,8 @@ pane 通道手工派发，沿用快照和回执约定。
   （draft）的派发工具未实现，现行派发仍只走旧席位（review-protocol，#77 版）。
   **不满足毕业条件，维持 draft**；缺口明细见 journal
   `2026-12-16-codeever-proposal-graduation-audit.md`。
+- 2026-12-17 SPEC-0003 t1（PR #80）实现固定席位派发，在 Herdr 0.9.5 验证共享与自用
+  席位、第五个 pane 分流、跨 workspace 移动以及 commit 和 PR 往返。并发竞争使用真实席位
+  和替代投递命令，快照漂移、迟到回执等异常采用隔离测试。证据与限制见
+  [派发演练记录](../journal/2026/2026-12-17-foamshadow-herdr-review-dispatch.md)。
+  本批维持 `draft`，固定席位仍走演练入口。
