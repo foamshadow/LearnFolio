@@ -106,7 +106,7 @@ tasks:
       - bash scripts/tests/merge-snapshot-test.sh
 
   test:herdr:
-    desc: Herdr 评审派发自测（本地临时库，不依赖在线会话或 GitHub）
+    desc: Herdr 评审派发自测（在 Git 工作树根目录执行，使用临时库，无需 Herdr 会话或 GitHub）
     cmds:
       - node --test scripts/tests/herdr-review.test.mjs
 

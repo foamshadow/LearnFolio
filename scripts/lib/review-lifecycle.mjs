@@ -53,7 +53,8 @@ export function lifecycle(store, seat, herdr) {
     )
     requireValue(recovery || operator.terminal_id === r.author.terminal, 'not the original author')
     const current = seat.checkRelease(r, recovery)
-    requireValue(current && current.name === r.target.name, 'restore original reviewer name first')
+    requireValue(current, `reviewer exited; use release ${id} --confirmed-stopped`)
+    requireValue(current.name === r.target.name, 'restore original reviewer name first')
     requireValue(
       !r.cleanup ||
         r.cleanup.operator !== operator.terminal_id ||

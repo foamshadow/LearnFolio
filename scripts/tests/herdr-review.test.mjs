@@ -61,7 +61,6 @@ function fixture(t) {
       case 'pane current':
         assert.equal(id, '--current')
         state.onCurrent?.()
-
         return { pane: { ...state.caller } }
       case 'pane get':
         return { pane: a }
@@ -74,7 +73,7 @@ function fixture(t) {
         state.onInspect?.()
         return { panes: state.panes }
       case 'pane process-info':
-        return { process_info: { foreground_process_group_id: process.pid } }
+        return { process_info: { foreground_process_group_id: state.pid ?? process.pid } }
       case 'agent prompt':
         assert.equal(id, a.pane_id)
         assert.equal(store.list()[0].phase, 'sending')
@@ -541,4 +540,36 @@ test('confirmed new session is recorded separately from compaction', (t) => {
   const released = f.exec('release', id, '--new-session', cleanup.token)
   assert.equal(released.cleanup.method, 'new-session')
   assert.equal(released.active, false)
+})
+
+test('an exited reviewer needs explicit release, not a name change or a cleanup token', async (t) => {
+  const f = fixture(t)
+  const child = spawn(process.execPath, ['-e', 'process.stdin.resume()'])
+  t.after(() => child.kill())
+  f.pid = child.pid
+  const id = completed(f)
+  f.panes = []
+  const recover = () => f.exec('cleanup', id, '--confirmed-stopped')
+  assert.throws(recover, /reviewer process still exists/)
+  const exited = once(child, 'exit')
+  child.stdin.end()
+  await exited
+  assert.throws(recover, new RegExp('reviewer exited; use release ' + id + ' --confirmed-stopped'))
+  assert.equal(f.store.get(id).active, true)
+  assert.throws(() => f.exec('release', id), /verify pane exit/)
+  assert.equal(f.exec('release', id, '--confirmed-stopped').active, false)
+})
+
+test('a live renamed reviewer must restore its name and finish cleanup before release', (t) => {
+  const f = fixture(t)
+  const id = completed(f)
+  f.a.name = 'rv-pi-99'
+  assert.throws(
+    () => f.exec('cleanup', id, '--confirmed-stopped'),
+    /restore original reviewer name/,
+  )
+  assert.throws(() => f.exec('release', id, '--confirmed-stopped'), /cleanup confirmation/)
+  f.a.name = name
+  const { cleanup } = f.exec('cleanup', id)
+  assert.equal(f.exec('release', id, '--cleaned', cleanup.token).cleanup.method, 'compact')
 })
