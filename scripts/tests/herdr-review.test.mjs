@@ -27,6 +27,7 @@ function fixture(t) {
   t.after(() => store.close())
   const a = {
     name,
+    label: name,
     workspace_id: 'w',
     pane_id: 'w:p1',
     tab_id: 'pool',
@@ -36,7 +37,13 @@ function fixture(t) {
     agent_status: 'idle',
     agent_session: { value: 'abc' },
   }
-  const author = { workspace_id: 'w', pane_id: 'w:p2', terminal_id: 't2', tab_id: 'author' }
+  const author = {
+    cwd: process.cwd(),
+    workspace_id: 'w',
+    pane_id: 'w:p2',
+    terminal_id: 't2',
+    tab_id: 'author',
+  }
   const state = {
     a,
     author,
@@ -49,9 +56,24 @@ function fixture(t) {
   let checks = 0
   function fake(cmd, op, id, text) {
     switch (cmd + ' ' + op) {
+      case 'workspace list':
+        return {
+          workspaces: state.workspaces ?? [
+            { workspace_id: 'w', label: 'Rust', pane_count: state.panes.length },
+          ],
+        }
+      case 'agent list':
+        return { agents: state.panes.filter((p) => p.agent) }
       case 'pane current':
-        return { pane: state.caller }
+        assert.equal(id, '--current')
+        if (!state.caller) throw Error('pane_not_found')
+        state.onCurrent?.()
+        return { pane: { ...state.caller } }
       case 'pane get':
+        if (id === author.pane_id) {
+          state.onAuthor?.()
+          return { pane: { ...author } }
+        }
         return { pane: a }
       case 'agent get':
         if (++checks === 2) state.beforeSend?.()
@@ -62,7 +84,7 @@ function fixture(t) {
         state.onInspect?.()
         return { panes: state.panes }
       case 'pane process-info':
-        return { process_info: { foreground_process_group_id: process.pid } }
+        return { process_info: { foreground_process_group_id: state.pid ?? process.pid } }
       case 'agent prompt':
         assert.equal(id, a.pane_id)
         assert.equal(store.list()[0].phase, 'sending')
@@ -84,6 +106,35 @@ function fixture(t) {
   return state
 }
 
+test('foreign or unknown author directory blocks new, bind and dispatch before side effects', (t) => {
+  const f = fixture(t)
+  f.author.foreground_cwd = sandbox(t)
+  for (const act of [
+    () => f.exec('new', 'shared', name),
+    () => f.exec('new', 'private', name),
+    () => f.exec('bind', name),
+    f.send,
+  ]) {
+    assert.throws(act, /workspace mismatch: Rust .*pane=w:p2/)
+  }
+  delete f.author.cwd
+  delete f.author.foreground_cwd
+  assert.throws(f.send, /workspace mismatch/)
+  assert.deepEqual(f.store.list(), [])
+  assert.deepEqual(f.delivered, [])
+})
+
+test('author moving before delivery cancels the reservation', (t) => {
+  const f = fixture(t)
+  let reads = 0
+  f.onCurrent = () => {
+    if (++reads === 2) f.author.tab_id = 'changed'
+  }
+  assert.throws(f.send, /author moved/)
+  assert.deepEqual(f.store.list(), [])
+  assert.deepEqual(f.delivered, [])
+})
+
 test('a lost root cannot silently reset locks, a changed claim cannot be released', (t) => {
   const dir = sandbox(t)
   const socket = join(dir, 'server.sock')
@@ -98,11 +149,14 @@ test('a lost root cannot silently reset locks, a changed claim cannot be release
     f.store.update(id, (row) => {
       row.phase = 'acknowledged'
     })
-  assert.throws(() => f.exec('release', id, '--confirmed-stopped'), /claim changed/)
+  assert.throws(() => f.exec('cleanup', id, '--confirmed-stopped'), /claim changed/)
   assert.equal(f.store.get(id).active, true)
   f.onInspect = undefined
   f.a.name = 'rv-pi-99'
-  f.exec('release', id, '--confirmed-stopped')
+  assert.throws(() => f.exec('release', id, '--confirmed-stopped'), /cleanup confirmation/)
+  f.a.name = name
+  const { cleanup } = f.exec('cleanup', id, '--confirmed-stopped')
+  f.exec('release', id, '--cleaned', cleanup.token)
   assert.equal(f.store.get(id).active, false)
 })
 
@@ -185,7 +239,7 @@ test('failed preflight frees claim, uncertain delivery survives author exit and 
   assert.throws(f.send, /claimed/)
   assert.equal(f.delivered.length, 1)
   f.caller = { ...f.author, terminal_id: 'recovery' }
-  assert.throws(() => f.exec('release', id), /uncertain/)
+  assert.throws(() => f.exec('release', id, '--cleaned', 'invalid'), /uncertain/)
   f.a.pane_id = 'moved:p1'
   f.a.agent_session.value = 'replacement'
   assert.throws(() => f.exec('release', id, '--confirmed-stopped'), /changed/)
@@ -193,7 +247,10 @@ test('failed preflight frees claim, uncertain delivery survives author exit and 
   f.panes = []
   assert.throws(() => f.exec('release', id, '--confirmed-stopped'), /still exists/)
   f.panes = [f.a]
-  f.exec('release', id, '--confirmed-stopped')
+  assert.throws(() => f.exec('release', id, '--confirmed-stopped'), /cleanup confirmation/)
+  f.a.name = name
+  const { cleanup } = f.exec('cleanup', id, '--confirmed-stopped')
+  f.exec('release', id, '--cleaned', cleanup.token)
   assert.equal(f.store.list().length, 0)
 })
 
@@ -212,14 +269,16 @@ test('ACK and receipt bound to reviewer, late results and old release cannot aff
   assert.throws(() => reviewerKey('Pi:unknown', name), /unregistered/)
   f.a.agent_status = 'working'
   assert.equal(finish().result.verdict, 'PASS')
-  assert.throws(() => f.exec('release', id), /busy/)
+  assert.throws(() => f.exec('release', id, '--cleaned', 'invalid'), /busy/)
   f.a.agent_status = 'done'
   f.caller = f.author
-  f.exec('release', id)
+  assert.throws(() => f.exec('release', id, '--cleaned', 'invalid'), /cleanup confirmation/)
+  const { cleanup } = f.exec('cleanup', id)
+  f.exec('release', id, '--cleaned', cleanup.token)
   assert.deepEqual(f.exec('verify', id).actual, expected)
   const next = f.send()
   assert.notEqual(next.id, id)
-  assert.throws(() => f.exec('release', id), /released/)
+  assert.throws(() => f.exec('release', id, '--cleaned', 'invalid'), /released/)
   f.caller = f.a
   assert.throws(finish, /ended/)
   assert.deepEqual(
@@ -315,4 +374,380 @@ test('PR hash preserves trailing newline and a receipt must match the posted rev
   f.snapshot = { ...expected, hash: 'changed' }
   assert.throws(() => f.exec('check', id), /drift/)
   assert.equal(f.store.get(id).result.verdict, 'ABORTED')
+})
+
+test('creation follows the caller or an explicit project pane, independent of focus', (t) => {
+  const f = fixture(t)
+  const author = {
+    ...f.author,
+    workspace_id: 'project',
+    tab_id: 'project:t1',
+    pane_id: 'project:p1',
+    terminal_id: 'project-author',
+  }
+  const active = { ...f.author }
+  const effects = []
+  let change = false
+  const exec = commands(f.store, (cmd, op, id, value) => {
+    switch (cmd + ' ' + op) {
+      case 'pane current':
+        return { pane: { ...active } }
+      case 'pane get':
+        return { pane: { ...author } }
+      case 'workspace list':
+        return { workspaces: [] }
+      case 'agent list':
+        return { agents: [] }
+      case 'pane list':
+        return { panes: [] }
+      case 'tab get':
+        if (change) author.terminal_id = 'replaced'
+        return {
+          tab: {
+            workspace_id: id === 'author' ? 'w' : 'project',
+            label: id === 'project:t9' ? 'review-pool-01' : 'author',
+          },
+        }
+      case 'pane layout':
+        return { layout: { panes: [{ pane_id: value, rect: { width: 160, height: 40 } }] } }
+      case 'pane split': {
+        effects.push(id)
+        const src = id === author.pane_id ? author : active
+        return { pane: { ...src, pane_id: id + 'x', terminal_id: id + 'term' } }
+      }
+      case 'pane rename':
+        return {}
+      case 'tab list':
+        assert.equal(value, 'project')
+        return { tabs: [] }
+      case 'tab create':
+        effects.push(value)
+        return {
+          root_pane: {
+            workspace_id: value,
+            tab_id: 'project:t9',
+            pane_id: 'project:p9',
+            terminal_id: 'pool-term',
+          },
+        }
+      default:
+        throw Error(cmd + ' ' + op)
+    }
+  })
+  const args = ['--author-pane', 'project:p1']
+  assert.equal(exec('new', 'private', name).workspace, 'w')
+  active.cwd = sandbox(t)
+  assert.throws(() => exec('new', 'private', name), /workspace mismatch/)
+  assert.equal(exec('new', 'private', 'rv-pi-02', ...args).tab, author.tab_id)
+  assert.equal(f.store.owner('project:p1term'), author.terminal_id)
+  assert.equal(exec('new', 'shared', 'rv-pi-03', ...args).workspace, 'project')
+  assert.equal(f.store.owner('pool-term'), undefined)
+  assert.throws(() => exec('bind', name, ...args, ...args), /node scripts/)
+  assert.throws(() => exec('ack', 'id', ...args), /node scripts/)
+  assert.throws(() => exec('new', 'private', name, '--author-pane'), /usage|node scripts/)
+  change = true
+  assert.throws(() => exec('new', 'private', name, ...args), /author moved/)
+  author.cwd = active.cwd
+  assert.throws(() => exec('new', 'shared', name, ...args), /workspace mismatch/)
+  assert.deepEqual(effects, ['w:p2', 'project:p1', 'project'])
+})
+
+function completed(f) {
+  const r = f.send()
+  f.caller = f.a
+  f.exec('ack', r.id)
+  f.exec('finish', r.id, reviewer, 'BLOCKED', 'revise')
+  f.caller = f.author
+  return r.id
+}
+
+test('repeat transfers exclusive ownership, preserving the old round on failure', (t) => {
+  const f = fixture(t)
+  const id = completed(f)
+  const repeat = () => f.exec('repeat', id, 'commit')
+  f.caller = { ...f.author, terminal_id: 'stranger' }
+  assert.throws(repeat, /same author/)
+  assert.throws(() => f.exec('cleanup', id), /original author/)
+  f.caller = f.author
+  f.snapshot.tree = 'revised'
+  const original = f.store.reserve
+  f.store.reserve = () => {
+    throw Error('insert failed')
+  }
+  assert.throws(repeat, /insert failed/)
+  f.store.reserve = original
+  assert.throws(f.send, /claimed/)
+  const next = repeat()
+  assert.equal(next.previous, id)
+  assert.equal(next.expected.tree, 'revised')
+  assert.equal(f.store.get(id).next, next.id)
+  assert.equal(f.store.get(id).expected.tree, 'index')
+  assert.deepEqual(
+    f.store.list().map((r) => r.id),
+    [next.id],
+  )
+  assert.throws(repeat, /not ready/)
+  assert.throws(() => f.exec('release', id, '--confirmed-stopped'), /released/)
+  assert.throws(f.send, /claimed/)
+})
+
+test('cleanup requires a fresh attestation, same reviewer, operator and idle label', (t) => {
+  const f = fixture(t)
+  const id = completed(f)
+  const token = f.exec('cleanup', id).cleanup.token
+  const release = () => f.exec('release', id, '--cleaned', token)
+  assert.throws(() => f.exec('cleanup', id), /unavailable/)
+  assert.throws(() => f.exec('repeat', id, 'commit'), /not ready/)
+  assert.throws(() => f.exec('release', id, '--confirmed-stopped'), /confirmation/)
+  assert.throws(() => f.exec('release', id, '--cleaned', 'old'), /confirmation/)
+  f.a.label = 'busy'
+  assert.throws(release, /label/)
+  f.a.label = name
+  f.a.agent_status = 'working'
+  assert.throws(release, /busy/)
+  f.a.agent_status = 'idle'
+  f.a.agent_session.value = 'other'
+  assert.throws(release, /changed/)
+  f.a.agent_session.value = 'abc'
+  assert.throws(f.send, /claimed/)
+  f.caller = { ...f.author, terminal_id: 'recovery' }
+  assert.throws(release, /operator/)
+  const recovered = f.exec('cleanup', id, '--confirmed-stopped')
+  assert.throws(release, /confirmation/)
+  f.exec('release', id, '--cleaned', recovered.cleanup.token)
+  assert.throws(release, /released/)
+  assert.ok(f.send().active)
+})
+
+test('uncertain delivery retains the replacement claim and rejects late replies during cleanup', (t) => {
+  const f = fixture(t)
+  const id = completed(f)
+  f.timeout = true
+  assert.throws(() => f.exec('repeat', id, 'commit'), /delivery unknown/)
+  const [next] = f.store.list()
+  assert.equal(next.previous, id)
+  assert.throws(() => f.exec('cleanup', next.id), /uncertain/)
+  f.exec('cleanup', next.id, '--confirmed-stopped')
+  f.caller = f.a
+  assert.throws(() => f.exec('ack', next.id), /ended/)
+  assert.throws(() => f.exec('abort', next.id, 'late'), /ended/)
+})
+
+test('Pi without a session ID survives the SQLite JSON round trip', (t) => {
+  const f = fixture(t)
+  delete f.a.agent_session
+  const id = completed(f)
+  assert.equal(f.exec('repeat', id, 'commit').target.session, null)
+})
+
+test('confirmed new session is recorded separately from compaction', (t) => {
+  const f = fixture(t)
+  const id = completed(f)
+  const { cleanup } = f.exec('cleanup', id)
+  assert.throws(() => f.exec('release', id, '--new-session', 'stale'), /confirmation/)
+  const released = f.exec('release', id, '--new-session', cleanup.token)
+  assert.equal(released.cleanup.method, 'new-session')
+  assert.equal(released.active, false)
+})
+
+test('an exited reviewer needs explicit release, not a name change or a cleanup token', async (t) => {
+  const f = fixture(t)
+  const child = spawn(process.execPath, ['-e', 'process.stdin.resume()'])
+  t.after(() => child.kill())
+  f.pid = child.pid
+  const id = completed(f)
+  f.panes = []
+  const recover = () => f.exec('cleanup', id, '--confirmed-stopped')
+  assert.throws(recover, /reviewer process still exists/)
+  const exited = once(child, 'exit')
+  child.stdin.end()
+  await exited
+  assert.throws(recover, new RegExp('reviewer exited; use release ' + id + ' --confirmed-stopped'))
+  assert.equal(f.store.get(id).active, true)
+  assert.throws(() => f.exec('release', id, '--cleaned', 'invalid'), /verify pane exit/)
+  assert.equal(f.exec('release', id, '--confirmed-stopped').active, false)
+})
+
+test('a live renamed reviewer must restore its name and finish cleanup before release', (t) => {
+  const f = fixture(t)
+  const id = completed(f)
+  f.a.name = 'rv-pi-99'
+  assert.throws(
+    () => f.exec('cleanup', id, '--confirmed-stopped'),
+    /restore original reviewer name/,
+  )
+  assert.throws(() => f.exec('release', id, '--confirmed-stopped'), /cleanup confirmation/)
+  f.a.name = name
+  const { cleanup } = f.exec('cleanup', id)
+  assert.equal(f.exec('release', id, '--cleaned', cleanup.token).cleanup.method, 'compact')
+})
+
+test('declared author drives the entire private lifecycle despite a detached caller', (t) => {
+  const f = fixture(t)
+  const warnings = t.mock.method(console, 'warn', () => {})
+  const args = ['--author-pane', f.author.pane_id]
+  f.a.tab_id = f.author.tab_id
+  f.caller = { pane_id: 'other:p3', terminal_id: 'foreign' }
+  assert.equal(f.exec('bind', name, ...args).owner, f.author.terminal_id)
+  assert.match(warnings.mock.calls[0].arguments[0], /other:p3.*w:p2/)
+  f.caller = null
+  const r = f.exec('send', 'private', name, reviewer, 'commit', ...args)
+  assert.equal(r.author.terminal, f.author.terminal_id)
+  assert.equal(warnings.mock.callCount(), 2)
+  assert.match(warnings.mock.calls[1].arguments[0], /unknown.*w:p2/)
+  function finish(id) {
+    f.caller = f.a
+    f.exec('ack', id)
+    f.exec('finish', id, reviewer, 'BLOCKED', 'revise')
+    f.caller = null
+  }
+  finish(r.id)
+  const next = f.exec('repeat', r.id, 'commit', ...args)
+  finish(next.id)
+  const { cleanup } = f.exec('cleanup', next.id, ...args)
+  assert.equal(cleanup.operator, f.author.terminal_id)
+  assert.equal(f.exec('release', next.id, '--cleaned', cleanup.token, ...args).active, false)
+  assert.equal(f.delivered.length, 2)
+})
+
+test('missing or replaced declared pane never falls back to a valid caller', (t) => {
+  const f = fixture(t)
+  const send = (...args) => f.exec('send', 'shared', name, reviewer, 'commit', ...args)
+  assert.throws(() => send('--author-pane', 'w:p9'), /author pane changed/)
+  assert.throws(() => send('--author-pane'), /node scripts/)
+  assert.throws(() => send('--author-pane', 'w:p2', '--author-pane', 'w:p9'), /node scripts/)
+  let reads = 0
+  f.onAuthor = () => {
+    if (++reads === 2) f.author.terminal_id = 'replacement'
+  }
+  assert.throws(() => send('--author-pane', 'w:p2'), /author moved/)
+  f.caller = null
+  assert.throws(f.send, /Specify --author-pane/)
+  assert.deepEqual(f.store.list(), [])
+  assert.deepEqual(f.delivered, [])
+})
+
+test('seats distinguishes availability, layout drift, shell, orphan and busy without claims', (t) => {
+  const f = fixture(t)
+  const inspect = () => f.exec('seats')[0]
+  assert.deepEqual(f.exec('status'), [])
+  assert.equal(inspect().scope, 'shared')
+  assert.equal(inspect().state, 'available')
+  f.a.agent_status = 'working'
+  assert.equal(inspect().state, 'busy')
+  f.a.agent_status = 'idle'
+  f.a.tab_id = 'author'
+  assert.equal(inspect().state, 'unknown')
+  f.exec('bind', name)
+  assert.equal(inspect().state, 'orphaned')
+  assert.deepEqual(f.exec('prune', '--apply').retired, [])
+  f.panes.push(f.author)
+  assert.equal(inspect().scope, 'private')
+  assert.equal(inspect().state, 'available')
+  f.a.tab_id = 'pool'
+  assert.equal(inspect().state, 'unknown')
+  f.a.tab_id = 'author'
+  delete f.a.agent
+  assert.equal(inspect().state, 'offline')
+  assert.throws(() => f.exec('retire', 't1', 'wrong'), /binding/)
+  assert.equal(f.store.owner('t1'), 't2')
+  f.exec('retire', 't1', 't2')
+  assert.equal(f.store.owner('t1'), undefined)
+  assert.equal(f.panes.length, 2)
+  assert.throws(() => f.exec('retire', 't1', 't2'), /binding/)
+})
+
+test('manual close during review keeps the claim until recovery, then prune preserves history', async (t) => {
+  const f = fixture(t)
+  const child = spawn(process.execPath, ['-e', 'process.stdin.resume()'])
+  t.after(() => child.kill())
+  f.pid = child.pid
+  f.a.tab_id = 'author'
+  f.exec('bind', name)
+  const { id } = f.exec('send', 'private', name, reviewer, 'commit')
+  f.panes = [f.author]
+  const [row] = f.exec('seats')
+  assert.equal(row.pane, null)
+  assert.equal(row.request, id)
+  assert.equal(row.state, 'busy')
+  assert.throws(() => f.exec('retire', 't1', 't2'), /actively claimed/)
+  assert.deepEqual(f.exec('prune', '--apply').retired, [])
+  assert.equal(f.store.owner('t1'), 't2')
+  assert.throws(() => f.exec('release', id, '--confirmed-stopped'), /still exists/)
+  const exited = once(child, 'exit')
+  child.stdin.end()
+  await exited
+  f.exec('release', id, '--confirmed-stopped')
+  const history = f.store.get(id)
+  assert.equal(f.exec('seats')[0].state, 'stale')
+  const preview = f.exec('prune').candidates
+  assert.equal(preview.length, 1)
+  assert.equal(f.store.owner('t1'), 't2')
+  assert.deepEqual(f.exec('prune', '--apply').retired, preview)
+  assert.deepEqual(f.exec('seats'), [])
+  assert.deepEqual(f.exec('prune', '--apply').retired, [])
+  assert.deepEqual(f.store.get(id), history)
+})
+
+test('prune rejects incomplete lists and follows a terminal moved across workspaces', (t) => {
+  const f = fixture(t)
+  f.store.bind('t1', 't2')
+  f.panes = [f.author]
+  f.workspaces = [
+    { workspace_id: 'w', pane_count: 1 },
+    { workspace_id: 'new', pane_count: 1 },
+  ]
+  const apply = () => f.exec('prune', '--apply')
+  assert.throws(apply, /incomplete/)
+  f.panes.push({ ...f.a, workspace_id: 'new', pane_id: 'new:p1' })
+  assert.deepEqual(apply().retired, [])
+  delete f.panes[1].terminal_id
+  assert.throws(apply, /incomplete/)
+  f.panes = []
+  f.workspaces = []
+  assert.throws(apply, /incomplete/)
+  assert.throws(() => f.exec('prune', '--force'), /node scripts/)
+  assert.equal(f.store.owner('t1'), 't2')
+})
+
+test('a returning terminal, concurrent claim or replacement binding cancels the entire batch', (t) => {
+  for (const change of ['live', 'claim', 'owner']) {
+    const f = fixture(t)
+    f.store.bind('first', 'author')
+    f.store.bind('t1', 't2')
+    f.panes = [f.author]
+    let reads = 0
+    f.onInspect = () => {
+      if (++reads !== 2) return
+      if (change === 'live') f.panes = [f.a]
+      if (change === 'claim') f.store.reserve({ id: 'race', target, active: true })
+      if (change === 'owner') {
+        f.exec('retire', 't1', 't2')
+        f.store.bind('t1', 'another')
+      }
+    }
+    assert.throws(() => f.exec('prune', '--apply'), /reappeared|binding/)
+    assert.equal(f.store.owner('first'), 'author')
+    assert.equal(f.store.owner('t1'), change === 'owner' ? 'another' : 't2')
+  }
+})
+
+test('bind rechecks the declared author before storing a private seat', (t) => {
+  const f = fixture(t)
+  f.a.tab_id = 'author'
+  let reads = 0
+  f.onAuthor = () => {
+    if (++reads === 2) f.author.tab_id = 'moved'
+  }
+  assert.throws(() => f.exec('bind', name, '--author-pane', 'w:p2'), /author moved before binding/)
+  assert.equal(f.store.owner('t1'), undefined)
+})
+
+test('release rejects missing tokens and unexpected recovery arguments', (t) => {
+  const f = fixture(t)
+  const { id } = f.send()
+  for (const args of [[], ['--cleaned'], ['--new-session'], ['--confirmed-stopped', 'extra']]) {
+    assert.throws(() => f.exec('release', id, ...args), /node scripts/)
+  }
+  assert.equal(f.store.get(id).active, true)
 })

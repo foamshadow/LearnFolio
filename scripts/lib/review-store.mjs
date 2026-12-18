@@ -53,6 +53,8 @@ export function openStore(socket, initRoot) {
   // Never hold a transaction across prompt delivery. A crash after "sending"
   // leaves a visible, exclusive claim even when the CLI returned no result.
   function exclusive(fn) {
+    // Nested updates join the outer handoff transaction. Propagate errors for rollback.
+    if (db.isTransaction) return fn()
     db.exec('BEGIN IMMEDIATE')
     try {
       const result = fn()
@@ -83,6 +85,20 @@ export function openStore(socket, initRoot) {
     get,
     update,
     exclusive,
+    bindings: () => db.prepare('SELECT terminal, owner FROM private_seats ORDER BY terminal').all(),
+    retire(bindings) {
+      return exclusive(() => {
+        const remove = db.prepare(`
+          DELETE FROM private_seats WHERE terminal=? AND owner=?
+          AND NOT EXISTS (SELECT 1 FROM requests WHERE terminal=? AND active=1)
+        `)
+        for (const { terminal, owner } of bindings) {
+          if (remove.run(terminal, owner, terminal).changes !== 1)
+            throw Error('binding missing, changed or actively claimed: ' + terminal)
+        }
+        return { retired: bindings }
+      })
+    },
     owner: (terminal) =>
       db.prepare('SELECT owner FROM private_seats WHERE terminal=?').get(terminal)?.owner,
     bind: (terminal, owner) =>
