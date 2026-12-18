@@ -1,9 +1,9 @@
 ---
 id: SPEC-0005
 title: "Herdr 评审席位生命周期与复用"
-status: draft
+status: ready
 author: foamshadow
-date: 2026-12-17
+date: 2026-12-18
 tags: [se-review, tool-herdr]
 source: "docs/proposals/herdr-collaboration.md"
 related: [SPEC-0003, ADR-0011]
@@ -58,3 +58,5 @@ SPEC-0003 交付单次请求的派发和核验。#80 在任务内复用了 Pi，
 - 2026-12-17 起草。补齐单次认领之外的跨任务复用与回池验证。
 - 2026-12-17 复现实机工作区错位，追加 A8。
 - 2026-12-17 补充 ADR-0016 的规程分工和短会话恢复验收。配置与清理的实测由派发者声明。
+- 2026-12-18 `draft → ready`。codeever（核心成员，非登记作者）批准就绪；实现提交（d2b672b）
+  先于批准落在任务分支，顺序瑕疵如实记入批准 journal，实现内容由任务 PR 评审覆盖。
