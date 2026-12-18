@@ -42,6 +42,7 @@ tasks:
       - task: test:merge
       - task: test:retract
       - task: test:herdr
+      - task: test:learn
       - task: ci:web
       - task: ci:api
 
@@ -104,6 +105,11 @@ tasks:
     desc: 快照合并脚本的 fixture 自测（不触网、不合并）
     cmds:
       - bash scripts/tests/merge-snapshot-test.sh
+
+  test:learn:
+    desc: 隔离验证学习分支逐人回收与历史来源
+    cmds:
+      - node --test scripts/tests/learn-finalize.test.mjs
 
   test:herdr:
     desc: Herdr 评审派发自测（在 Git 工作树根目录执行，使用临时库，无需 Herdr 会话或 GitHub）

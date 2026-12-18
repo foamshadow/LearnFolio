@@ -315,7 +315,7 @@ task ci
 它按顺序执行：
 
 1. `task check:catalog`：检查 `apps/*`、`packages/*` 的直接依赖是否都写成 `catalog:` 或 `workspace:`；
-2. `task test:merge`、`task test:retract` 和 `task test:herdr`（隔离自测，无需登录 GitHub 或运行 Herdr）；
+2. `task test:merge`、`task test:retract`、`task test:herdr` 和 `task test:learn`（隔离自测，无需登录 GitHub 或运行 Herdr）；
 3. `pnpm --filter @learnfolio/web lint`；
 4. `pnpm --filter @learnfolio/web format:check`（Prettier）；
 5. `pnpm --filter @learnfolio/web typecheck`（`nuxt typecheck` + `vue-tsc`）；
@@ -325,7 +325,7 @@ task ci
 9. `cd apps/api && golangci-lint run ./...`；
 10. `task gen:check`。
 
-全绿再 push。CI 的 web job 调 `task check:catalog`、`task test:herdr` 和 `task ci:web`；api job 调 `task setup:go` + `task ci:api`，不是另一套手写清单。
+全绿再 push。CI 的 web job 调 `task check:catalog`、`task test:herdr`、`task test:learn` 和 `task ci:web`；api job 调 `task setup:go` + `task ci:api`，不是另一套手写清单。
 
 commit / push 的授权模型见 `AGENTS.md`「强制停点表」与 [ADR-0007](../adr/0007-collaboration-authorization.md)；能跑通不等于能直接推。
 

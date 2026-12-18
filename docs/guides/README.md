@@ -24,6 +24,8 @@ related: []
 | 7 | [doc-system](doc-system.md) | docs/ 目录的规矩——六类文档怎么改 | 要写或改任何文档时 |
 | 8 | [worktree](worktree.md) | 多个工作树并行推进任务 | 需要同时干多个任务时 |
 
+批次维护者另见 [学习分支逐人回收](learn-finalize.md)（SPEC-0004 t1，当前仅隔离验证）。
+
 ## 第一次开 PR 前，最少读这些
 
 onboarding（装好环境）→ git-workflow 第 1–5 步 → agent-collaboration 的署名部分 → review 的三个模板。
