@@ -225,3 +225,6 @@ LearnFolio 是公开仓库。成员提交首次推送到公开远端就可能被
   与 merge.sh 的 learn 核验不存在，配套试点规格《学习分支工作流试点》（draft）t1–t4 未开工、
   A1–A7 未勾选，真实批次与演练矩阵无一发生。**不满足毕业条件，维持 draft**；缺口明细见
   journal `2026-12-16-codeever-proposal-graduation-audit.md`。
+- 2026-12-18 SPEC-0004 t1（PR #82）交付逐人回收脚本及[登记指南](../guides/learn-finalize.md)。
+  已在隔离环境验证历史交集、单成员双亲回收、重复执行和异常恢复。GitHub 数据使用替身，
+  实际聚合合并保护、规则启用及两批真实演练仍待 t2–t4。提案保持 `draft`。
