@@ -64,6 +64,33 @@ PASS 之后、合并之前的窗口里，PR 描述被追加了评审清单，位
 
 已决机制（proposal §1，与 `review.md`「PASS 的冻结与快照」同源）：PASS 评论冻结 `title + body` 并记 `body-sha256: sha256(title + "\n" + body)`；合并时用快照生成落地正文，不读实时描述；hash 对不上 = PASS 作废，退回重审。
 
+### 学习批次聚合预检
+
+SPEC-0004 t2 仅支持隔离演练。下述手工合并和页面检查单均不适用于学习批次。
+成员 PR 只走[逐人回收](learn-finalize.md)。所有未退出成员都记为 `collected` 后，
+登记 issue 保持打开，JSON 的 `state` 改为 `sealed`。冻结登记和 PR，直至核验结束。
+
+同仓库聚合 PR 从 `learn/spec-0002-t1-batch-1` 指向 `dev`，标题示例为
+`合并 learn spec-0002-t1-batch-1：收录布局笔记`。正文署名前加入以下独立行，
+每位收录成员一行，退出者不列入。示例中的占位符需替换为完整小写摘要或 SHA。
+
+```text
+Learn-Issue: #9
+Learn-Seal: <登记正文的 SHA-256>
+Learn-Member: DevLMax28 #31 <成员已审 head> docs/learning/DevLMax28/spec-0002-t1-batch-1.md
+```
+
+用 `gh api repos/foamshadow/LearnFolio/issues/9 | jq -j .body | sha256sum` 计算封批摘要，
+保留正文原有末尾换行。登记变动需要更新摘要并重新评审。成员和聚合 PASS 均写完整 target。
+在完整克隆中运行 `task merge -- <聚合 PR 号> --dry-run`，由脚本核验 CI 状态、最新评审、
+封批名单和回收双亲，抓取远端提交，验证学习起点可达及相对当前 dev 只新增指定笔记。
+成功时输出目标、来源、拟合并树等快照，不推送也不执行合并。预检结论不授权后续落地。
+
+真实执行（含 `--yes`）、`--mode docs` 和成员 PR 均会被拒绝。当前入口无法原子锁定
+两端 SHA，见[平台核验与恢复演练](../journal/2026/2026-12-18-foamshadow-learn-merge-guard.md)。
+
+### 常规 PR 快照核验
+
 快照脚本 `scripts/merge.sh` / `task merge` 已落地（2026-11-18）；下面六步是脚本内部执行的等价手动流程，也是脚本不可用时的兜底：
 
 1. 从 PASS 评论抄下 `target <sha>` 与 `body-sha256`；
