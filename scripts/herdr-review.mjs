@@ -3,9 +3,10 @@ import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { inventory, prune } from './lib/review-inventory.mjs'
 import { lifecycle } from './lib/review-lifecycle.mjs'
 import { openStore } from './lib/review-store.mjs'
-import { checkedAuthor, seats, requireValue } from './lib/review-seats.mjs'
+import { checkedAuthor, recheckAuthor, seats, requireValue } from './lib/review-seats.mjs'
 import {
   run,
   subject,
@@ -17,15 +18,20 @@ import {
 
 const usage = `node scripts/herdr-review.mjs
   workspace [--author-pane ID] | init ABSOLUTE_ROOT
-  new shared|private NAME [--author-pane ID] | bind NAME
-  send shared|private NAME HARNESS:MODEL commit|pr [NUMBER]
-  repeat ID commit|pr [NUMBER] | cleanup ID [--confirmed-stopped]
-  release ID --cleaned|--new-session TOKEN | release ID --confirmed-stopped
+  new shared|private NAME [--author-pane ID]
+  bind NAME [--author-pane ID]
+  send shared|private NAME HARNESS:MODEL commit|pr [NUMBER] [--author-pane ID]
+  repeat ID commit|pr [NUMBER] [--author-pane ID]
+  cleanup ID [--confirmed-stopped] [--author-pane ID]
+  release ID --cleaned|--new-session TOKEN [--author-pane ID]
+  release ID --confirmed-stopped [--author-pane ID]
+  seats | retire TERMINAL OWNER_TERMINAL | prune [--apply]
   status [ID] | verify ID [COMMIT_SHA]
   ack ID | check ID | finish ID HARNESS:MODEL PASS|BLOCKED FINDINGS_OR_URL
-  abort ID REASON`
+  abort ID REASON
+Without --author-pane the author defaults to the Herdr caller.`
 
-function creationAnchor(args) {
+function authorOption(args) {
   if (!args.length) return undefined
   requireValue(
     args.length === 2 &&
@@ -57,14 +63,14 @@ ${review}
 export function commands(store, herdr, io = { snapshot, checkComment, checkCommit }) {
   const seat = seats(herdr, store)
   const life = lifecycle(store, seat, herdr)
-  function dispatch(scope, name, key, object, prior) {
-    const caller = checkedAuthor(herdr)
+  function dispatch(scope, name, key, object, anchor, prior) {
+    const authorPane = checkedAuthor(herdr, anchor)
     const author = {
-      pane: caller.pane_id,
-      terminal: caller.terminal_id,
-      workspace: caller.workspace_id,
+      pane: authorPane.pane_id,
+      terminal: authorPane.terminal_id,
+      workspace: authorPane.workspace_id,
     }
-    const target = seat.resolve(scope, name, caller)
+    const target = seat.resolve(scope, name, authorPane)
     if (prior) {
       requireValue(
         isDeepStrictEqual(prior.author, author) &&
@@ -93,14 +99,10 @@ export function commands(store, herdr, io = { snapshot, checkComment, checkCommi
         isDeepStrictEqual(io.snapshot(object), r.expected),
         'snapshot changed before dispatch',
       )
-      const now = checkedAuthor(herdr)
-      requireValue(
-        ['workspace_id', 'tab_id', 'pane_id', 'terminal_id'].every((k) => now[k] === caller[k]),
-        'author moved before dispatch',
-      )
+      recheckAuthor(herdr, anchor, authorPane, 'dispatch')
       // PID, session and terminal guard against reused agent names and moved panes.
       requireValue(
-        isDeepStrictEqual(seat.resolve(scope, name, caller), target),
+        isDeepStrictEqual(seat.resolve(scope, name, authorPane), target),
         'seat changed before dispatch',
       )
       life.deliver(r, prior)
@@ -192,22 +194,36 @@ export function commands(store, herdr, io = { snapshot, checkComment, checkCommi
   }
 
   return function execute(action, ...args) {
+    const index = args.indexOf('--author-pane')
+    let anchor
+    if (index !== -1) {
+      requireValue(['new', 'bind', 'send', 'repeat', 'cleanup', 'release'].includes(action), usage)
+      anchor = authorOption(args.splice(index))
+    }
     const [id, param, key, kind, number] = args
-    requireValue(
-      action === 'new' || !args.includes('--author-pane'),
-      'author selection only supports workspace and new',
-    )
     switch (action) {
       case 'init':
         return { root: store.root }
       case 'new':
-        return store.exclusive(() => seat.create(id, param, creationAnchor(args.slice(2))))
+        requireValue(args.length === 2, usage)
+        return store.exclusive(() => seat.create(id, param, anchor))
       case 'bind':
-        return seat.bind(id)
+        requireValue(args.length === 1, usage)
+        return seat.bind(id, anchor)
+      case 'seats':
+        requireValue(!args.length, usage)
+        return inventory(herdr, store)
+      case 'retire':
+        requireValue(args.length === 2 && id && param, usage)
+        return store.retire([{ terminal: id, owner: param }])
+      case 'prune':
+        requireValue(!args.length || (args.length === 1 && id === '--apply'), usage)
+        return prune(herdr, store, id === '--apply')
       case 'status':
         return id ? store.get(id) : store.list()
       case 'send':
-        return dispatch(id, param, key, subject(kind, number))
+        requireValue(args.length === (kind === 'pr' ? 5 : 4), usage)
+        return dispatch(id, param, key, subject(kind, number), anchor)
       case 'ack':
       case 'check':
       case 'abort':
@@ -216,17 +232,31 @@ export function commands(store, herdr, io = { snapshot, checkComment, checkCommi
       case 'verify':
         return verify(id, param)
       case 'repeat': {
+        requireValue(args.length === (param === 'pr' ? 3 : 2), usage)
         const prior = life.previous(id)
-        return dispatch(prior.scope, prior.target.name, prior.reviewer, subject(param, key), prior)
+        return dispatch(
+          prior.scope,
+          prior.target.name,
+          prior.reviewer,
+          subject(param, key),
+          anchor,
+          prior,
+        )
       }
       case 'cleanup':
         requireValue(
           args.length === 1 || (args.length === 2 && param === '--confirmed-stopped'),
           usage,
         )
-        return life.cleanup(id, param === '--confirmed-stopped')
+        return life.cleanup(id, param === '--confirmed-stopped', anchor)
       case 'release':
-        return life.release(id, param, key)
+        requireValue(
+          param === '--confirmed-stopped'
+            ? args.length === 2
+            : args.length === 3 && ['--cleaned', '--new-session'].includes(param) && key,
+          usage,
+        )
+        return life.release(id, param, key, anchor)
       default:
         throw Error(usage)
     }
@@ -241,12 +271,13 @@ function main([action, ...args]) {
   if (action === 'init') requireValue(args.length === 1, usage)
   const herdr = (...argv) => JSON.parse(run('herdr', argv)).result
   if (action === 'workspace') {
-    const p = checkedAuthor(herdr, creationAnchor(args))
+    const p = checkedAuthor(herdr, authorOption(args))
     return console.log(
       JSON.stringify({
         workspace: p.workspace_id,
         tab: p.tab_id,
         pane: p.pane_id,
+        terminal: p.terminal_id,
         cwd: p.foreground_cwd || p.cwd,
       }),
     )

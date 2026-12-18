@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
-import { requireValue } from './review-seats.mjs'
+import { authorPane, requireValue } from './review-seats.mjs'
 
 // Herdr calls stay outside SQLite write transactions. Commit each transition
 // only if no other process has advanced the inspected claim.
@@ -40,13 +40,13 @@ export function lifecycle(store, seat, herdr) {
     })
   }
 
-  function cleanup(id, recovery) {
+  function cleanup(id, recovery, anchor) {
     const r = store.get(id)
     requireValue(
       r.active && (!r.cleanup || recovery) && r.phase !== 'reserved',
       'cleanup unavailable; inspect status',
     )
-    const operator = seat.caller()
+    const operator = authorPane(herdr, anchor)
     requireValue(
       operator.terminal_id && operator.terminal_id !== r.target.terminal,
       'invalid operator',
@@ -72,7 +72,7 @@ export function lifecycle(store, seat, herdr) {
     })
   }
 
-  function release(id, option, token) {
+  function release(id, option, token, anchor) {
     const r = store.get(id)
     requireValue(r.active, 'request already released')
     const stopped = option === '--confirmed-stopped'
@@ -87,7 +87,7 @@ export function lifecycle(store, seat, herdr) {
         current.name === r.target.name && current.pane_id === r.cleanup.pane,
         'cleanup target changed',
       )
-      const operator = seat.caller()
+      const operator = authorPane(herdr, anchor)
       requireValue(operator.terminal_id === r.cleanup.operator, 'wrong cleanup operator')
       const p = herdr('pane', 'get', current.pane_id).pane
       requireValue(
@@ -96,6 +96,7 @@ export function lifecycle(store, seat, herdr) {
       )
     } else {
       requireValue(stopped, 'explicit recovery required')
+      if (anchor) authorPane(herdr, anchor)
     }
     return transition(r, (row) => {
       if (current) {

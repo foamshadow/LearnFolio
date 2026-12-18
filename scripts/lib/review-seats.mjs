@@ -2,8 +2,8 @@ import { execFileSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
 
-const pool = /^review-pool-([0-9]+)$/
-const seat = /^rv-([a-z][a-z0-9]*)-[0-9]+$/
+export const pool = /^review-pool-([0-9]+)$/
+export const seat = /^rv-([a-z][a-z0-9]*)-[0-9]+$/
 
 export function requireValue(ok, message) {
   if (!ok) throw Error(message)
@@ -42,9 +42,30 @@ function commonDir(cwd) {
   }
 }
 
-export function checkedAuthor(herdr, anchor) {
-  const p = anchor ? herdr('pane', 'get', anchor).pane : herdr('pane', 'current', '--current').pane
-  requireValue(!anchor || p.pane_id === anchor, 'author pane changed')
+// The agent selects the author. Caller discovery is diagnostic for explicit targets.
+export function authorPane(herdr, anchor, warn = true) {
+  let caller
+  if (!anchor || warn) {
+    try {
+      caller = herdr('pane', 'current', '--current').pane
+    } catch (error) {
+      if (!anchor) throw Error('Cannot locate caller. Specify --author-pane ID. ' + error.message)
+    }
+  }
+  if (!anchor) {
+    requireValue(caller?.terminal_id, 'Cannot locate caller. Specify --author-pane ID.')
+    return caller
+  }
+  const p = herdr('pane', 'get', anchor).pane
+  requireValue(p?.pane_id === anchor && p.terminal_id, 'author pane changed or missing')
+  if (warn && (caller?.pane_id !== anchor || caller?.terminal_id !== p.terminal_id)) {
+    console.warn(`Warning: caller=${caller?.pane_id ?? 'unknown'}; using declared author=${anchor}`)
+  }
+  return p
+}
+
+export function checkedAuthor(herdr, anchor, warn) {
+  const p = authorPane(herdr, anchor, warn)
   const cwd = p.foreground_cwd || p.cwd
   const project = commonDir(process.cwd())
   if (
@@ -59,10 +80,18 @@ export function checkedAuthor(herdr, anchor) {
       (w) => w.workspace_id === p.workspace_id,
     )?.label
     throw Error(
-      `Herdr workspace mismatch: ${label ?? '?'} (${p.workspace_id}) tab=${p.tab_id} pane=${p.pane_id} cwd=${cwd ?? '?'}; command cwd=${process.cwd()}. Run from a pane in the same repository; switching focus alone does not change the caller.`,
+      `Herdr workspace mismatch: ${label ?? '?'} (${p.workspace_id}) tab=${p.tab_id} pane=${p.pane_id} cwd=${cwd ?? '?'}; command cwd=${process.cwd()}. Select a pane in the same repository with --author-pane ID.`,
     )
   }
   return p
+}
+
+export function recheckAuthor(herdr, anchor, author, operation) {
+  const live = checkedAuthor(herdr, anchor, false)
+  requireValue(
+    ['workspace_id', 'tab_id', 'pane_id', 'terminal_id'].every((k) => live[k] === author[k]),
+    `author moved before ${operation}`,
+  )
 }
 
 export function seats(herdr, store) {
@@ -93,11 +122,12 @@ export function seats(herdr, store) {
   }
 
   // Bind an existing seat only on explicit adoption by its creator.
-  function bind(name) {
-    const author = checkedAuthor(herdr)
+  function bind(name, anchor) {
+    const author = checkedAuthor(herdr, anchor)
     requireValue(seat.test(name), 'invalid seat')
     const p = herdr('agent', 'get', name).agent
     location('private', p, author)
+    recheckAuthor(herdr, anchor, author, 'binding')
     store.bind(p.terminal_id, author.terminal_id)
     return { owner: author.terminal_id, terminal: p.terminal_id }
   }
@@ -204,11 +234,7 @@ export function seats(herdr, store) {
         !seat.test(author.label),
       'reviewer cannot anchor a new seat',
     )
-    const live = checkedAuthor(herdr, anchor)
-    requireValue(
-      ['workspace_id', 'tab_id', 'pane_id', 'terminal_id'].every((k) => live[k] === author[k]),
-      'author moved before creation',
-    )
+    recheckAuthor(herdr, anchor, author, 'creation')
     let p
     if (scope === 'private') {
       p = split(author.pane_id)
@@ -264,5 +290,5 @@ export function seats(herdr, store) {
       '--no-focus',
     ).pane
   }
-  return { caller, resolve, assertReviewer, checkRelease, create, bind }
+  return { resolve, assertReviewer, checkRelease, create, bind }
 }

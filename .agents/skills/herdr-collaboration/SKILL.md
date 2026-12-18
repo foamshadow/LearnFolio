@@ -1,6 +1,6 @@
 ---
 name: herdr-collaboration
-description: 'Use when 选择外部 Agent 评审、用 Herdr 定位工作区、创建与复用评审 pane、启动 reviewer、派发或接收评审、复审、compact 回池或恢复异常认领。'
+description: 'Use when 选择外部 Agent 评审、用 Herdr 定位工作区、创建与复用评审 pane、启动 reviewer、派发或接收评审、复审、compact 回池、盘点与退役席位或恢复异常认领。'
 ---
 
 # Herdr 评审协作
@@ -26,15 +26,16 @@ description: 'Use when 选择外部 Agent 评审、用 Herdr 定位工作区、�
 ### 配置与布局
 
 1. 确认位于本机 Herdr 会话后，在项目 workspace 操作。以同一系统用户运行，使用仓库
-   锁定的 Node 24。先运行 `node scripts/herdr-review.mjs workspace`，核对调用方 workspace、
-   tab、pane 和目录。创建、绑定和派发时，工具会核对调用方前台目录与命令目录的 Git 公共目录。
-   不一致或无法确认时停止，从目标仓库内的作者 pane 运行。切换焦点不会改变调用方。
-   仅为已确认的项目作者创建席位时，可先执行
-   `node scripts/herdr-review.mjs workspace --author-pane <作者pane-id>` 核对目标，
-   再在 `new private <席位名>` 或 `new shared <席位名>` 后追加同一组参数。
-   用 `herdr pane list --workspace <工作区ID>` 查实作者身份与目录，不能仅凭焦点选择。
-   自用席位绑定目标作者终端，共享席位进入该作者所在工作区的池。此选项不适用于
-   `bind` 或 `send`，实际评审仍由符合归属要求的作者发起。
+   锁定的 Node 24。先运行 `node scripts/herdr-review.mjs workspace`，核对 workspace、
+   tab、pane、终端和目录。默认取 Herdr 调用方。后台服务可能继承了过期的环境，切换焦点无效。
+   调用方缺失或位置不符时，由派发 Agent 用 `herdr pane list --workspace <工作区ID>`
+   和本机会话信息确定实际作者所在 pane。无法确定时请人指出，禁止用临时 shell 或新 tab 代替作者。
+   用 `node scripts/herdr-review.mjs workspace --author-pane <作者pane-id>` 复核位置。
+   在本轮 `new`、`bind`、`send`、`repeat`、`cleanup`、`release` 命令末尾逐次追加
+   同一组参数。参数不跨命令保存，接管清理时指定接管者的 pane。调用方不同或未知仅告警，
+   声明的目标失效时停止，不回退到调用方。创建、绑定和派发要求目标与命令目录属于同一
+   Git 仓库，可在不同 worktree。自用分屏必须与声明的作者同 tab，创建后对照输出核实布局。
+   评审者的回执命令不接受作者参数。
    首次运行 `node scripts/herdr-review.mjs init "$HOME/.local/state/learnfolio-review"`。
    工具在本机 server socket 旁创建 `.learnfolio-review` 后缀的符号链接，指向绝对路径的
    私有目录（0700）。同一实例的所有 worktree 共用该配置。缺少配置或目录冲突时停止。
@@ -42,7 +43,8 @@ description: 'Use when 选择外部 Agent 评审、用 Herdr 定位工作区、�
    操作者移除该失效链接并重新初始化。
    请求及回执存于该目录的本机 SQLite，含工作树路径和评审摘要。不要入库、跨机共享或在
    有活动认领时移除配置。只在互信的本机会话中运行，身份键由评审者声明。
-2. 先查同一 workspace 内的候选和 `status` 活动认领。优先复用归属、模型、强度及互审资格
+2. 先执行 `node scripts/herdr-review.mjs seats`，从全实例结果中筛选作者所在 workspace，
+   再查 `status` 活动认领。优先复用归属、模型、强度及互审资格
    均匹配且已完成清理的空闲席位。没有合适席位或明确要求全新上下文时再创建。共享席位用 `node scripts/herdr-review.mjs new shared rv-pi-02`。工具在项目 workspace
    的独立 `review-pool-01` tab 中创建 pane，每个 tab 默认最多 4 个，第 5 个分流至
    `review-pool-02`，不移动旧席位。自用席位用 `new private rv-pi-01`，在当前作者 tab
@@ -51,6 +53,27 @@ description: 'Use when 选择外部 Agent 评审、用 Herdr 定位工作区、�
    `herdr agent start rv-pi-02 --kind pi --pane <pane-id> -- --model <本机提供方>/glm-5.4 --thinking high`。
    核对模型、运行时和可接单状态。pane 标签用于辨认，派发按固定 agent 名解析身份。
    共享席位跨作者可用，自用席位仅限绑定作者。不要把普通工作 pane 直接改名接单。
+
+### 手动关闭后的盘点和退役
+
+以下命令均接在 `node scripts/herdr-review.mjs` 后。脚本按需查询，不监听手动操作。
+`status` 为空只说明没有活动认领。`seats` 按 terminal ID 对照实时布局、固定席位、绑定和认领。
+
+| 状态 | 处理 |
+| --- | --- |
+| `available` | 仅作候选，派发前仍核实作者归属、模型、强度和清理证据 |
+| `busy` | 有认领或正在工作。若 pane 已消失，按请求 ID 走异常恢复 |
+| `offline` | pane 仍在，未检测到 Agent。核实空闲 shell 后才启动运行时 |
+| `orphaned` | 作者终端消失，保留仍在的自用席位，交由 Agent 判断后续处理 |
+| `stale` | 自用席位终端已消失，且没有活动认领，可预览清理 |
+| `unknown` | 布局、名称或就绪信息不足，核实前不派发 |
+
+- 明确退役一个自用绑定时，使用 `retire <terminal> <owner>`，两项均取自同一行的终端 ID。
+  仅解除精确匹配的绑定。即使终端仍在也会解绑，先核实用途。该操作不会关闭、改名或移动 pane。
+- 批量清理先用 `prune` 预览，再用 `prune --apply` 重新计算并执行。范围覆盖同一实例
+  全部工作区，包括其他工作树。若只需清理指定行，逐条用 `retire`。列表不完整或复核冲突时
+  停止并重新盘点。清理后重查 `seats` 和 `status`，不用 SQL 手改数据库。
+- 两种操作都保留历史请求，不解除活动认领。正常 compact 交还保留自用绑定，不执行退役。
 
 ### 运行时适配
 
