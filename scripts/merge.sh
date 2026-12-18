@@ -60,6 +60,7 @@ Options:
   -h, --help      show this help
 
 Mode defaults to docs for head refs starting with docs/, code otherwise.
+Learn batches: code-only preflight with --dry-run. Live merges are disabled (SPEC-0004).
 EOF
 }
 
@@ -141,7 +142,7 @@ trap cleanup EXIT
 # 1. Read the live PR metadata exactly once.  jq -j preserves body bytes,
 # including the trailing newline; shell command substitution does not.
 gh pr view "$pr" \
-  --json number,title,body,headRefOid,baseRefName,headRefName,state,isDraft,mergeable,mergeStateStatus,url \
+  --json number,title,body,headRefOid,baseRefName,headRefName,isCrossRepository,state,isDraft,mergeable,mergeStateStatus,url \
   >"$tmp/pr.json" || die "cannot fetch PR #$pr (gh auth?)"
 
 title=$(jq -r '.title // ""' "$tmp/pr.json")
@@ -160,6 +161,12 @@ body_file="$tmp/body"
 [[ -n "$head_sha" ]] || die "PR #$pr has no head SHA"
 [[ -n "$head_ref" ]] || die "PR #$pr has no head ref"
 [[ -n "$base_ref" ]] || die "PR #$pr has no base ref"
+# A member PR never goes through the normal merge path, even if marked ready.
+if [[ "$head_ref" == learn/* || "$base_ref" == learn/* ]]; then
+  [[ "$head_ref" =~ ^learn/spec-[0-9]{4}-t[0-9]+-batch-[1-9][0-9]*$ && "$base_ref" == dev ]] ||
+    die "learn: only an aggregate batch targeting dev can be checked"
+  [[ "$mode" != docs ]] || die "learn: squash is forbidden"
+fi
 [[ "$base_ref" == "dev" || "$base_ref" == "main" ]] ||
   die "PR #$pr targets $base_ref; only dev/main are merge targets"
 [[ "$state" == "OPEN" ]] || die "PR #$pr is not open (state: $state)"
@@ -227,6 +234,19 @@ if [[ -z "$pass_id" ]]; then
   printf '[merge] PASS candidates (id  target  hash  reviewer):\n' >&2
   sed 's/^/  /' "$tmp/pass.tsv" >&2 || true
   die "no PASS comment matches head $head_sha and current body-sha256 $current_hash"
+fi
+
+# Never fall through to gh pr merge: --match-head-commit cannot pin dev.
+if [[ "$head_ref" == learn/* ]]; then
+  need_cmd node
+  [[ "$pass_target" == "$head_sha" ]] || die "learn: full PASS target required"
+  GIT_NO_REPLACE_OBJECTS=1 node "$SCRIPT_DIR/lib/learn-merge.mjs" "$tmp/pr.json" "$repo" "$tmp/comments.json" ||
+    die "learn: preflight failed"
+  if ((dry_run)); then
+    log "learn: preflight only, pilot closed (no atomic base/head and merge-method guarantee)"
+    exit 0
+  fi
+  die "learn: pilot closed; no atomic base/head and merge-method guarantee"
 fi
 
 # 4. Branch-derived path: docs/* is squash + snapshot body; everything else is
