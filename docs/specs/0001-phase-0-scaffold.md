@@ -143,3 +143,8 @@ LearnFolio 是学习驱动 + 文档驱动 + agent 全栈开发的实践项目（
 - 2026-11-18 t6 落地（PR #46）：infra/docker-compose.yml（PG 17.12 + 健康检查、Redis 注释预留、project / 卷名按 `--project-directory` basename 派生实现工作树隔离）、.env.example 的 `POSTGRES_*` 四变量与 DATABASE_URL / REDIS_ADDR 注释、根 Taskfile 的 `db:up` / `db:down`、onboarding 第 9 步「起本地数据库」与第 3 步 Arch go-task 二进制名修正。A8 完成，A4 t6 批次核对通过。实测：本地 `task ci` 全绿；`task db:up` 起 postgres:17.12，ps 约 8 秒转 healthy；`db:down` 保留命名卷；`docker compose … config` 干跑通过；dev:web 缺 `.env` 静默启动。剩余任务序列：仅收口 A10。
 - 2026-11-18 A10 前置（PR #47）：A1–A10 逐条勾选，status → done。A10 勾选口径：检查单实测项（三点 diff 守卫、onboarding 完备性自证）已于本 PR 前完成，剩余动作（收口 PR 合并与 tag）为人类确认的机械执行，执行记录见收口 journal 与收口 PR。**受限验收例外（如实入账）**：A10 的 onboarding 完备性以本机干净 clone 模拟代替真实第二成员实测（go-task 3.54.0 等价二进制），真实第二成员验收待首位外部 clone 者，届时差异按执行差异补记。A5 勾选口径：主体验收全部落地，实测③受控推迟（触发条件：构建变重、解锁 C2 前再验）、实测④待收口 PR 同 SHA 双 run 观察后**回填本记录**。同批：README 状态预写收口基线、收口 journal 落账（Y 显式指定 v0.1.0）。
 - 2026-11-18 A5 实测④结案（收口 PR #48，回填上条承诺）：同 SHA（aa9f2dd）双 run——push 侧 `ci-ok (push)`（run 44319461436）与 PR 侧 `ci-ok`（run 44320542925）均 success，required context = `ci-ok` 下 mergeStateStatus = CLEAN——**required 只认 PR 侧 run**，push 侧 `ci-ok (push)` 不满足 required `ci-ok`、不影响合并门；新 head 双 run 待复核（结果见 #48 描述）。A5 实测清单至此：①②④结案、⑤路径规避（未实测）、③受控推迟（触发条件：构建变重、解锁 C2 前再验）。
+- 2026-12-19 A5 试点扩展（SPEC-0004 t3）：原六种 PR 路径保留，新增同仓同任务同批次
+  draft 成员 → 聚合、聚合 → dev。标题分别为 `评审 learn <成员短名>：一句话`、
+  `合并 learn <聚合短名>：一句话`，短名与分支去掉 `learn/` 后完全一致。学习 PR 指向
+  唯一登记 issue。feat PR 声明启动时的 Feat-Base。title job 读取完整历史并订阅 draft
+  双向切换，方向见 .github/scripts/check-title.sh、scripts/lib/learn-pr.mjs。ci-ok 矩阵不变。

@@ -34,6 +34,17 @@ export function fixture(t) {
   write('product', 'base')
   run('add', 'product')
   run('commit', '-qm', 'base')
+  const beforePilot = run('rev-parse', 'HEAD')
+  run('switch', '-qc', 'feat/spec-0004-t3-learn-pilot-rules')
+  run('commit', '--allow-empty', '-qm', 'enable pilot')
+  run('switch', '-q', 'dev')
+  run(
+    'merge',
+    '--no-ff',
+    '-qm',
+    '合并 spec-0004-t3 learn-pilot-rules：启用学习分支 (#123)',
+    'feat/spec-0004-t3-learn-pilot-rules',
+  )
   const base = run('rev-parse', 'HEAD')
   run('branch', branch)
   function change(text) {
@@ -70,7 +81,7 @@ export function fixture(t) {
     write('added', 'student')
     write(note, 'notes ' + author)
     run('add', '.')
-    run('commit', '-qm', 'independent ' + author)
+    run('commit', '-qm', 'independent ' + author, '-m', 'Assisted-by: none')
     const head = run('rev-parse', 'HEAD')
     const entry = { author, pr, head, note, branch: ref, state: 'reviewed' }
     batch.members.push(entry)
@@ -173,6 +184,7 @@ else{
     api,
     batch,
     base,
+    beforePilot,
     first,
     run,
     member,

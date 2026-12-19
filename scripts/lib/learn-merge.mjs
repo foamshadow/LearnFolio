@@ -1,3 +1,4 @@
+import { eligible } from './learn-start.mjs'
 import { createHash, randomUUID } from 'node:crypto'
 import { readFileSync, realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -12,6 +13,7 @@ import {
   run,
   sha,
   verifyMember,
+  verifyReference,
 } from './learn-batch.mjs'
 import { inspect, noteEntry } from './learn-history.mjs'
 
@@ -41,6 +43,7 @@ export function seal(pr, repo, comments) {
   const issue = api('issues/' + issueId)
   const batch = parseBatch(issue, branch, 'sealed')
   check(oneLine(pr.body, 'Learn-Seal: ') === digest(issue.body), 'sealed issue changed')
+  verifyReference(api, repo, batch)
   const members = batch.members.filter((m) => m.state !== 'withdrawn')
   check(
     members.length && members.every((m) => m.state === 'collected'),
@@ -76,6 +79,7 @@ function expectedTree(dev, head, batch) {
     git('merge-base', '--all', batch.base, dev) === batch.base,
     'dev no longer contains learning base',
   )
+  eligible(batch.base, dev)
   const tree = sha(git('merge-tree', '--write-tree', dev, head))
   verifyNotes(dev, tree, batch.members)
   return tree
@@ -89,7 +93,7 @@ export function landing(landed, head, batch, evidence = {}) {
   fetchCommits(dev, landed)
   const parents = git('show', '-s', '--format=%P', landed)
   const [base] = parents.split(' ')
-  const tree = git('rev-parse', landed + '^{tree}')
+  const tree = sha(git('rev-parse', landed + '^{tree}'))
   Object.assign(evidence, {
     actualDev: dev,
     parents,
@@ -253,14 +257,11 @@ export function githubLanding(initial, repo) {
   )
 }
 
-// t3 changes this together with the branch vocabulary and CI directions.
-const pilotEnabled = false
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const [pr, repo, comments, mode] = process.argv.slice(2)
     const read = (path) => JSON.parse(readFileSync(path, 'utf8'))
     if (mode === 'execute') {
-      check(pilotEnabled, 'pilot closed until SPEC-0004 t3')
       console.log(JSON.stringify({ landed: githubLanding(read(pr), repo) }))
     } else {
       console.log(JSON.stringify(prepare(read(pr), repo, read(comments)), null, 2))

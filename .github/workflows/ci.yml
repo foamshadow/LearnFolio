@@ -4,7 +4,7 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened, ready_for_review, converted_to_draft]
   push:
     branches: [dev, main]
 
@@ -26,6 +26,7 @@ jobs:
         with:
           filters: |
             web:
+              - '.github/scripts/check-title.sh'
               - 'scripts/learn-finalize.sh'
               - 'scripts/lib/learn-*.mjs'
               - 'scripts/tests/learn-*.mjs'
@@ -110,6 +111,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Feat-Base 必须同时属于 dev 第一父链和来源历史
       - name: Validate PR title and branch direction
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}

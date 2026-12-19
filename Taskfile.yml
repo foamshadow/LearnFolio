@@ -106,6 +106,21 @@ tasks:
     cmds:
       - bash scripts/tests/merge-snapshot-test.sh
 
+  feat:start:
+    desc: 切出 feat 后一次性记录本次任务的起点
+    cmds:
+      - node scripts/lib/learn-start.mjs start
+
+  feat:base:
+    desc: 输出原始 Feat-Base 行，可附产品 PR 号复核
+    cmds:
+      - node scripts/lib/learn-start.mjs show {{.CLI_ARGS}}
+
+  learn:eligible:
+    desc: 在 fetch origin dev 后核验参考任务起点（完整 SHA）
+    cmds:
+      - node scripts/lib/learn-start.mjs eligible {{.CLI_ARGS}}
+
   learn:recover:
     desc: 诊断学习批次落地差异，可选导出候选补丁（PR 号 [--patch 新文件]）
     cmds:

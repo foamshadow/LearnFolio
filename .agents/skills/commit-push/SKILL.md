@@ -44,6 +44,12 @@ conventional commits 的适用面与 scope 白名单见根文件「提交词表�
 
 ## 推送与开 PR
 
+- SPEC-0004 试点期间，feat 开 PR 前用 `task feat:base` 取启动行，放在描述末尾的署名块之前。
+  开 PR 后及同步后用 `task feat:base -- <PR 号>` 对照本地记录，冲突时停止开批并查明来源。
+  改写公开参考分支或删除未合入分支前按 skill `branch-sync` 保全相关批次历史。
+- 学习分支先确认全部提交适合公开。成员只提交同批 draft PR，描述写 `Learn-Issue: #<编号>`。
+  聚合 PR 封批后附登记摘要与收录清单，见 docs/guides/merge.md。
+
 - push 前自查：diff 完整、无半成品、无调试代码、注释到位（继承 harmony §提交纪律）
 
 - push 下限 = 任务级即推（每任务至少一推，防 agent 长任务丢失现场）

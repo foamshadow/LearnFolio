@@ -1,10 +1,12 @@
 <!--
-标题速查（提交前删掉本段注释；五类合并变体 + docs squash 变体；短名段用空格，不是分支名里的连字符）：
+标题速查（提交前删掉本段注释；六类合并变体 + docs squash + 学习成员 draft；短名段用空格，不是分支名里的连字符）：
 - 合并 spec-0001-t1 短名：一句话              （feat/* → dev）
 - 合并 fix 短名：一句话                        （fix/* → dev）
 - 合并 hotfix 短名：一句话（发布 vX.Y.Z）        （hotfix/* → main）
 - 合并 hotfix 短名：backport 自 vX.Y.Z         （backport/* → dev）
 - 合并 Phase N 收口：vX.Y.Z                    （dev → main）
+- 评审 learn spec-0002-t1-batch-1-devlmax28：一句话（成员 draft → 同批聚合）
+- 合并 learn spec-0002-t1-batch-1：一句话（聚合 → dev）
 - docs: 一句话                                 （docs/* → dev，squash）
 -->
 
@@ -15,6 +17,11 @@
 - 描述末行是 Assisted-by trailer，其后无内容；PASS 评论含 target / body-sha256 / Reviewer
 - docs 用 PASS 快照合并；code 走 --no-ff；不要手改 merge message
 -->
+
+<!-- SPEC-0004：feat 将 task feat:base 输出的完整独立行复制到署名前，后续同步保留原值。
+Feat-Base: <40 位小写 SHA>
+学习成员保持 draft，成员与聚合均须写独立行 Learn-Issue: #<编号>。
+聚合另按 docs/guides/merge.md 写 Learn-Seal 和每位收录者的 Learn-Member。删除本注释。 -->
 
 ## 变更
 

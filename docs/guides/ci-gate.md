@@ -40,7 +40,7 @@ pull_request 事件（对 PR 检查，结果挂 head SHA）      push 事件（d
 ├─ changes        改动范围探测                ├─ web / api（不受 changes 裁剪，全量）
 ├─ web            Node 侧 lint/typecheck/build ├─ attribution（before..after 区间）
 ├─ api            Go 侧 build/test/lint
-├─ title          标题六变体 + 方向矩阵
+├─ title          标题与方向、启动记录及 draft 约束
 ├─ pr-meta        PR 描述末行 trailer / 无评审状态行
 ├─ attribution    逐提交 Assisted-by / Reviewed-by
 └─ ci-ok          聚合 ← 分支保护唯一必需检查
@@ -98,11 +98,16 @@ pull_request 事件（对 PR 检查，结果挂 head SHA）      push 事件（d
 
 ### 设计四：标题与方向在同一 job 校验（D5）
 
-**规定**：`title` job 校验两件事——PR 标题匹配六变体正则之一（五种合并变体 + docs 变体，格式表见 git-workflow.md 第 4 步），且 base×head 方向合法（dev 只收 feat / fix / backport / docs，main 只收 hotfix 与 dev，其余组合一律拒绝）。
+**规定**：`title` job 校验 git-workflow.md 第 4 步的八种标题和方向。SPEC-0004 t3 起，
+feat PR 的 Feat-Base 必须在目标第一父链和来源历史中，因此 title job 拉取完整历史。
+成员 PR 必须是同仓同任务同批次 draft。学习 PR 的标题须精确对应分支，正文须含 Learn-Issue。
+工作流同时订阅 `ready_for_review` 和 `converted_to_draft`，切换后重新检查，增加一次 CI 开销。
+成员 draft 可运行现有检查及走评论评审，聚合维护者仍须在回收前复核当前 draft 状态。
+分支保护设置未变，ci-ok 的聚合判定保持不变。
 
 **防的事故**：账本行写错。PR 标题在合并后成为 dev / main 历史上永久的提交主题，而合并按钮自己不读标题格式——没有这个 job，错格式的标题会直接落进账本。方向校验与字面校验必须同时做，因为只验字面拦不住"feat 分支的 PR 开向 main"（标题本身可能完全合法）。
 
-两个配套细节：`edited` 事件必须显式订阅——GitHub 默认的 pull_request 触发不含"编辑 PR"，不显式加的话，开启后改标题就能逃逸校验；校验失败时错误信息自带期望样板（"期望形如：合并 spec-0001-t1 短名：一句话"），PR 模板顶部注释也有六行速查——红灯照抄改参即可，不用回文档查。
+两个配套细节：`edited` 事件必须显式订阅——GitHub 默认的 pull_request 触发不含"编辑 PR"，不显式加的话，开启后改标题就能逃逸校验；校验失败时错误信息自带期望样板（"期望形如：合并 spec-0001-t1 短名：一句话"），PR 模板顶部注释也有八行速查——红灯照抄改参即可，不用回文档查。
 
 ### 设计五：逐提交署名，PR 与 push 双覆盖（D6）
 
@@ -155,14 +160,14 @@ pull_request 事件（对 PR 检查，结果挂 head SHA）      push 事件（d
   ① 看 ci-ok 日志首行的结果快照（`event=… changes=… …`）与 `::error::` 注解——哪个 job 红 / 被跳过 / 期望什么，一眼可得；② 对照矩阵判"这次触发下它该不该 skipped"；③ 再进对应 job 日志定位。不要从 Checks 列表第一条往下翻。**特例**：changes 本身红（失败而非 skipped）会级联——web / api 随之被跳过、矩阵判红，此时根因在 changes 的日志，不在分端。
 
 - **"我改了根目录的文件，怎么知道会不会触发构建？"**
-  分端是否被触发由 changes 的 filters 决定；C4 已随 t1 / t2 落地（PR #36 / #40），filters 现覆盖 `apps/web/**`、`apps/api/**`、`packages/**`、`Taskfile.yml`、`.nvmrc`、`.prettierrc` / `.prettierignore`、`.github/scripts/check-catalog.mjs`、Herdr 派发入口及测试（`scripts/herdr-review.mjs`、`scripts/lib/review-*.mjs`、`scripts/tests/herdr-review.test.mjs` 触发 web job 的 `task test:herdr`，见 SPEC-0003）、学习分支回收、合并入口及测试（`scripts/merge.sh`、`scripts/learn-finalize.sh`、`scripts/lib/learn-*.mjs`、`scripts/tests/learn-*.mjs` 触发 web job 的 `task test:learn`，见 SPEC-0004）、`.github/workflows/ci.yml` 与 workspace 清单（pnpm-lock / pnpm-workspace / package.json）。零散根文件（`.npmrc` / `.editorconfig` / `lefthook.yml` 等）不在表内、不触发分端构建，属已知且接受——PR 上漏网的改动由合入后 dev push 全量兜底（事后发现，见设计三）。**正确姿势**：不确定时看 ci-ok 日志首行的 `changes=` 快照，而不是猜。
+  分端是否被触发由 changes 的 filters 决定；C4 已随 t1 / t2 落地（PR #36 / #40），filters 现覆盖 `apps/web/**`、`apps/api/**`、`packages/**`、`Taskfile.yml`、`.nvmrc`、`.prettierrc` / `.prettierignore`、`.github/scripts/check-catalog.mjs`、Herdr 派发入口及测试（`scripts/herdr-review.mjs`、`scripts/lib/review-*.mjs`、`scripts/tests/herdr-review.test.mjs` 触发 web job 的 `task test:herdr`，见 SPEC-0003）、学习分支回收、合并入口及测试（`.github/scripts/check-title.sh`、`scripts/merge.sh`、`scripts/learn-finalize.sh`、`scripts/lib/learn-*.mjs`、`scripts/tests/learn-*.mjs` 触发 web job 的 `task test:learn`，见 SPEC-0004）、`.github/workflows/ci.yml` 与 workspace 清单（pnpm-lock / pnpm-workspace / package.json）。零散根文件（`.npmrc` / `.editorconfig` / `lefthook.yml` 等）不在表内、不触发分端构建，属已知且接受——PR 上漏网的改动由合入后 dev push 全量兜底（事后发现，见设计三）。**正确姿势**：不确定时看 ci-ok 日志首行的 `changes=` 快照，而不是猜。
 
 ## 延伸
 
 按需求取用：
 
 - **要看为什么**（每个设计点的完整论证、被否方案表与翻转条件）：ADR-0009；C6 / 评审署名部分见 ADR-0011
-- **要看实现规格**（六变体正则全文、矩阵细则、实测清单）：SPEC-0001-A5
+- **要看实现规格**（方向与标题、实测清单）：SPEC-0001-A5 及 SPEC-0004-A2
 - **要动手改门禁前**：proposals/ci-gate-optimizations.md——优化候选（C1 / C2 / C3 / C5；C4 / C6 已落地）与"已接受、不修"清单，别重提已否决项
 - **要看门禁为什么长这样**（push 兜底与 up-to-date 死锁的前因）：ADR-0003
 - **要看署名规则本体**（trailer 格式、键表、信源查证）：ADR-0004 + AGENTS「提交词表」

@@ -31,6 +31,14 @@ description: 'Use when 准备发起或回应 PR 评审（REVIEW: BLOCKED / REVIE
 - 选择外部 Agent 后，读取 [herdr-collaboration](../herdr-collaboration/SKILL.md)
   核对环境并编排评审席位。评审快照、状态评论与署名仍按本文执行。
 
+## 学习批次（SPEC-0004）
+
+- 成员 PR 始终为 draft，面向同批聚合分支。独立 Agent 审查完整实现、任务验证证据、
+  历史来源、笔记及可公开性。照常发布评论，使用已登记 Agent 署名，保持 draft。
+  最新有效 PASS 可供维护者按已审 SHA 回收，不另加成员审批层，不点合并。
+- 成员及聚合 PASS 的 target 均用完整 SHA，标题、描述或 head 变化及后续 BLOCKED 均须重审。
+  聚合终审核对封批清单、笔记和双亲历史，合入 dev 单独取得授权。见 docs/guides/merge.md。
+
 ## commit 级评审署名（`Reviewed-by`，opt-in）
 
 - **时点**：重要 commit 在**提交前**由另一评审者（agent 或人类）审完整个待提交内容，commit 生成时在 trailer 块写 `Reviewed-by: <harness>:<model>`；提交后才发生的审查不回头改旧 commit，交给下一个 commit 或 PR。

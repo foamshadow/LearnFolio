@@ -11,7 +11,7 @@ related: [ADR-0003, ADR-0005, ADR-0007, ADR-0009, ADR-0010, ADR-0011, ADR-0012, 
 
 ## 讲给谁 / 前置知识
 
-给两类读者：**合并执行者**（人类授权之后真正跑合并命令的人——今天通常是人类自己点合并或跑命令，agent 获授权后也可能执行），以及 **PR 作者**（合并后发现问题，需要知道为什么、有什么修复路径、什么不能做）。前置：读过 `git-workflow.md`（分支七类、PR 方向、docs 走 squash 与 code 走 `--no-ff` 已在那篇讲过）与 `review.md`（PASS 状态机、`target` / `body-sha256` 快照的评审侧语义）。不需要先懂 GitHub 的 merge API——本文就地讲。
+给两类读者：**合并执行者**（人类授权之后真正跑合并命令的人——今天通常是人类自己点合并或跑命令，agent 获授权后也可能执行），以及 **PR 作者**（合并后发现问题，需要知道为什么、有什么修复路径、什么不能做）。前置：读过 `git-workflow.md`（分支八类、PR 方向、docs 走 squash 与 code 走 `--no-ff` 已在那篇讲过）与 `review.md`（PASS 状态机、`target` / `body-sha256` 快照的评审侧语义）。不需要先懂 GitHub 的 merge API——本文就地讲。
 
 本文是教学层，解释项目 skill `branch-sync`（2026-12-08 自 `AGENTS.md`「分支与版本 · 合并与同步」迁入）的操作面与评审协议里"合并闸口"之后的事；规则冲突以 AGENTS 为准，本文不新增规则。合并完整性的规则真源已毕业（2026-11-19，proposal pilot 3/3 封账）：决策结论 = ADR-0012（远端重写对齐）+ 项目 skill `branch-sync` / `remote-rewrite-alignment`（2026-12-08 迁入；合入策略与 merge message 词表仍在 `AGENTS.md`「分支与版本」）；`proposals/merge-integrity.md`（status: adopted）正文已指针化，保留为设计论证与开放问题（Q1–Q5，全部结案）的存档。本文引用存档时**区分"现行规则"与"历史论证"**：现行规则一律以 AGENTS / ADR 为准，存档里的论证只回答"为什么"。
 
@@ -66,7 +66,7 @@ PASS 之后、合并之前的窗口里，PR 描述被追加了评审清单，位
 
 ### 学习批次聚合预检
 
-SPEC-0004 t2 仅支持隔离演练。下述手工合并和页面检查单均不适用于学习批次。
+SPEC-0004 t3 合入后，先核对[开批资格](learn-finalize.md#先确定学习起点)。下述手工合并和页面检查单均不适用于学习批次。
 成员 PR 只走[逐人回收](learn-finalize.md)。所有未退出成员都记为 `collected` 后，
 登记 issue 保持打开，JSON 的 `state` 改为 `sealed`。冻结登记和 PR，直至核验结束。
 
@@ -86,8 +86,8 @@ Learn-Member: DevLMax28 #31 <成员已审 head> docs/learning/DevLMax28/spec-000
 封批名单和回收双亲，抓取远端提交，验证学习起点可达及相对当前 dev 只新增指定笔记。
 成功时输出目标、来源、拟合并树等快照，不推送也不执行合并。预检结论不授权后续落地。
 
-t3 规则生效前关闭真实执行（含 `--yes`）。成员 PR 和 `--mode docs` 始终不走聚合入口。
-启用时脚本先推送并确认远端 `backup/learn-<PR>-<UUID>` 指向已审 head，再复读 PR、CI、
+成员 PR 和 `--mode docs` 始终不走聚合入口。
+取得人类授权后执行 `task merge -- <聚合 PR 号> --yes`。脚本先推送并确认远端 `backup/learn-<PR>-<UUID>` 指向已审 head，再复读 PR、CI、
 PASS 和封批快照，指定来源 SHA 与 merge 方式。无需其他成员暂停合并。页面操作不受脚本控制，
 独立选择 squash 会失去第二父，也不会触发脚本的事前备份。
 

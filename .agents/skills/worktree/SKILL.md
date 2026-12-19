@@ -43,7 +43,11 @@ description: 'Use when 准备为任务新建 git worktree、给任务分支设�
 - 授权：auto-commit / auto-push 按工作树各自申请、不跨工作树继承（ADR-0007）；一个工作树的 agent
   不得代另一个提交或推送
 
-- 分支七类命名与方向规则不变；工作树不改变 `feat/*` 等分支的创建与 PR 方向
+- 分支八类见 AGENTS.md。SPEC-0004 生效后，从已 fetch 的 dev 切 feat，立即在新树执行
+  `task feat:start`，将输出原样保留在任务启动记录。换树、rebase、重新推送都不更新起点。
+  无本地副本时向负责人核对原始记录，不从当前 merge-base 猜测。
+- 学习批次核对 `task learn:eligible -- <完整起点>` 后，聚合与各成员都用原始 SHA 作为
+  `worktree add --no-track -b` 的起点。不得把新 dev 或参考实现合入学习分支。
 
 来源：AGENTS.md「多工作树（worktree）」节，2026-12-07 随 docs/proposals/agents-info-layering 首批迁入，原文照搬；
 决策出处 ADR-0003、ADR-0007。
