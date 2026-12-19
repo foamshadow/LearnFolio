@@ -146,11 +146,14 @@ proposals/agent-confirmation-chain，毕业后取代相关条目。责任链演�
 
 ## 分支与版本
 
-分支七类。命名约束（D/F 冲突防护：git ref 存储为文件路径，分支 `feat` 与目录 `feat/` 不能共存）：**main 与 dev 是仅有的两条长存分支**；任何新建分支不得取 main / dev / feat / fix / hotfix / backport / docs 的**单段名**，也**不得以 `main/` 或 `dev/` 为前缀**（与长存分支 D/F 冲突）；`feat/` `fix/` `hotfix/` `backport/` `docs/` 前缀合法（前缀本身不是分支，是目录）：
+分支八类（含 SPEC-0004 试点）。命名约束（D/F 冲突防护：git ref 存储为文件路径，分支 `feat` 与目录 `feat/` 不能共存）：**main 与 dev 是仅有的两条长存分支**；任何新建分支不得取 main / dev / feat / fix / hotfix / backport / docs / learn 的**单段名**，也**不得以 `main/` 或 `dev/` 为前缀**（与长存分支 D/F 冲突）；`feat/` `fix/` `hotfix/` `backport/` `docs/` `learn/` 前缀合法（前缀本身不是分支，是目录）：
 
 - main：产品库。只接受 --no-ff 合入；只接受收口 PR 与 hotfix PR
 - dev：受控库，单条集成分支（Phase 串行无需多线）
 - feat/spec-N-tM-短名：任务分支，从 dev 切出，PR 回 dev（tM = spec 任务分解节任务号）
+- learn/spec-N-tM-batch-K：学习聚合分支，K 为不复用的正整数；成员分支在其后追加
+  `-<作者键小写>`。成员只向同任务同批聚合分支提同仓 draft PR，标题
+  `评审 learn spec-N-tM-batch-K-作者短名：一句话`。只由聚合分支向 dev 提合并 PR。
 - fix/spec-N-tM-短名 | fix/spec-N-短名 | fix/<scope>-短名：dev 上的修复，
   与 feat 同层同流程（锚点三级：在飞任务 / 已合入 spec / 无 spec 归属取 scope 白名单）
 - hotfix/<scope>-短名：从 main 切出，修已发布基线（必然无 spec 锚）
@@ -160,19 +163,29 @@ proposals/agent-confirmation-chain，毕业后取代相关条目。责任链演�
 - docs/<短名>：纯文档改动（`docs/**`、根文档，以及只含规程 Markdown 与投影软链的 `.agents/skills/**`、`.claude/skills`；skill 含可执行代码时按原分支规则分类），从 dev 切出，PR 回 dev，**squash 合入**——
   单意图，落地为一条普通提交（无 merge 节点，见 ADR-0005；提交数不限，ADR-0010）
 
-分支名固定两段 `前缀/短名`，名称内不得再含 `/`；短名段为 ASCII kebab-case：`^[a-z0-9]+(-[a-z0-9]+)*$`（如 `feat/spec-0001-t2-api-healthz` 的短名段 = `spec-0001-t2-api-healthz`）；前缀取上述七类之一
+分支名固定两段 `前缀/短名`，名称内不得再含 `/`；短名段为 ASCII kebab-case：`^[a-z0-9]+(-[a-z0-9]+)*$`（如 `feat/spec-0001-t2-api-healthz` 的短名段 = `spec-0001-t2-api-healthz`）；前缀取上述八类之一
+
+SPEC-0004 试点从 `spec-0004-t3 learn-pilot-rules` 合入 dev 生效。每个 feat 在首次提交前保存
+实际起点，产品 PR 署名前独立写 `Feat-Base: <完整 dev SHA>`，同步后保留原值。仅起点包含
+试点规则合并的任务可开批。未结束批次依赖的公开参考历史须在改写或未合入即删除前远端备份，
+记录并验证可取回。详见 skill `worktree`、`branch-sync` 与 docs/guides/learn-finalize.md。
+
+成员 PR 保持 draft，经有效 Agent PASS 后按已审 SHA 逐人回收，禁止直接合并。成员实现
+历史可公开追溯，产品树只新增登记笔记。回收仍过提交与推送停点，聚合合入 dev 须封批、
+终审 PASS、CI 及人类授权。成员评审与失效条件见 skill `review-protocol`。
 
 合并与同步（操作规程见「流程规程索引 · 分支操作与同步」；完整机理与决策链见 ADR-0003）：
 
 - 合入策略分两类（ADR-0005）：**代码任务一律 --no-ff**（settings 保留 merge commit 并物理强制）；
   **纯文档 PR 走 squash**——`docs/*` 分支、单意图，落地为一条普通提交、无 merge 节点；提交数不限（ADR-0005 / ADR-0010）；
   **不得开启** Require linear history（与 --no-ff 互斥），rebase merge 保持关闭
-- merge message = PR 标题 + 平台附加的 ` (#N)`（settings 设 Default to PR title、正文留空；2026-11-14 实测），五种格式：
+- merge message = PR 标题 + 平台附加的 ` (#N)`（settings 设 Default to PR title、正文留空；2026-11-14 实测），六种格式：
   `合并 spec-N-tM 短名：一句话`（feat→dev）/ `合并 fix 短名：一句话`（fix→dev）/
   `合并 hotfix 短名：一句话（发布 vX.Y.Z）`（hotfix→main——缺此变体则首个 hotfix PR
   会被自己的 CI 拦死）/ `合并 hotfix 短名：backport 自 vX.Y.Z`（backport→dev）/
-  `合并 Phase N 收口：vX.Y.Z`（dev→main）；PR 标题由 CI 正则校验
-  （六条完整 alternation + 分支方向矩阵，正则见 SPEC-0001-A5）；
+  `合并 Phase N 收口：vX.Y.Z`（dev→main）/
+  `合并 learn spec-N-tM-batch-K：一句话`（学习聚合→dev）；PR 标题与方向由 CI 检查
+  （含 docs 与成员评审共八种，见 SPEC-0001-A5 变更记录及 SPEC-0004-A2）；
   **合并界面不得手改 message 字段**（Default to PR title 已预填，手改 = 账本行失守）
 - 文档 PR 无 merge 提交：PR 标题即落地提交主题，GitHub 同样追加 ` (#N)`（实测：`docs: … (#3)`），
   账本行 = 该提交；squash 的标题 / 正文取自 PR 标题与描述，描述末尾同列 `Assisted-by` trailer（见 ADR-0005）

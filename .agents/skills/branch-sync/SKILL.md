@@ -5,14 +5,15 @@ description: 'Use when 切任务分支、把任务分支或本地 dev 同步到�
 
 # branch-sync：分支、同步、合并与打点操作规程
 
-> 停点（rebase 前备份、整理提交历史、PR 合并授权、破坏性操作——含打 tag 与 `git revert -m`）与词表（分支七类、
+> 停点（rebase 前备份、整理提交历史、PR 合并授权、破坏性操作——含打 tag 与 `git revert -m`）与词表（分支八类、
 > 合入策略、merge message、版本号与 tag、三层历史读法）在根 `AGENTS.md`「强制停点表」「分支与版本」「提交词表」；
 > 本 skill 只承载操作步骤，冲突时停点与词表以根文件为准。
 
 ## 执行合并
 
-- SPEC-0004 学习批次试点关闭。聚合 PR 仅可用 `task merge -- <编号> --dry-run` 预检，
-  成员 PR 不走合并入口。若聚合落地复验失败，保留远端备份与封批登记，
+- SPEC-0004 生效后，成员 PR 仅凭有效 Agent PASS 按 docs/guides/learn-finalize.md 逐人回收，
+  不走合并入口。聚合 PR 先用 `task merge -- <编号> --dry-run` 预检，再按下述授权执行。
+  脚本先备份，按实际第一父复验，通过后清理未移动的引用。异常保留远端备份与封批登记，
   用 `task learn:recover -- <编号>` 诊断，实际修复走 PR。详见 `docs/guides/merge.md`。
 
 - 合并执行 `task merge`（即 `scripts/merge.sh`）：前置核验有效 `REVIEW: PASS`（target = 当前 PR head、
@@ -21,6 +22,12 @@ description: 'Use when 切任务分支、把任务分支或本地 dev 同步到�
   协议与快照格式见 skill `review-protocol`，操作讲解见 `docs/guides/merge.md`；先 `--dry-run` 可演练。
 
 ## feat 同步 dev
+
+- SPEC-0004：改写已公开参考分支或删除未合入的参考分支前，盘点该任务所有未结束批次。
+  如有相关批次，取得推送许可后将远端旧 tip 发布到唯一的 `backup/*`，每个登记的
+  `reference.previous` 都追加 tip 与引用，从干净克隆 fetch 核实，再按原停点执行操作。
+  封批摘要因此变动时更新聚合 PR 并重审。共用备份保留至相关批次全部核验落地或关闭。
+  远端备份不替代 rebase 前本地备份，原始 Feat-Base 保持不变。
 
 - feat 同步 dev：仅在冲突或 ci-ok 红疑基线时 `git rebase dev`；同步即作废 approved 需重审；
   分支保护不开 "Require up to date"（与整理门过约束死锁，补偿 = push 触发 CI，见 ADR-0003）

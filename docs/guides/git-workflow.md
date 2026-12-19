@@ -31,11 +31,11 @@ main ─────────────────────────
 | --- | --- | --- |
 | `main` | 产品库：每次发布在这里打版本 tag | 没有人——只接受收口 PR 与 hotfix PR |
 | `dev` | 集成线：所有任务的合流处 | 没有人——必经 PR |
-| `feat/` `fix/` `hotfix/` `backport/` `docs/` 开头 | 各类任务分支 | 该任务的执行者 |
+| `feat/` `fix/` `hotfix/` `backport/` `docs/` `learn/` 开头 | 各类任务分支 | 该任务的执行者 |
 
 两条长存分支分工明确：**dev 回答"项目现在长什么样"，main 回答"我们发布过什么"**。其余分支都是天级短命分支，生下来就是为了被合并然后删除。
 
-**分支前缀是受管资源**：`main / dev / feat / fix / hotfix / backport / docs` 七个名字的形态都有规则——任务分支必须用带斜杠的两段式（如 `feat/spec-0001-t2-api-healthz`），不能建恰好叫 `feat` 的裸分支。原因是 git 的一个实现细节：分支名存储为 `.git/refs/heads/` 目录下的文件路径，分支 `feat` 会占用文件 `feat`，而分支 `feat/xxx` 需要目录 `feat/`——文件与目录同名冲突，一旦建了裸分支 `feat`，之后所有 `feat/*` 分支全部报错。同理 `main/*`、`dev/*` 被禁止（与长存分支名冲突）。短名段用 ASCII kebab-case（`^[a-z0-9]+(-[a-z0-9]+)*$`：小写字母数字加连字符），保证跨平台与 grep 可搜性。
+**分支前缀是受管资源**：`main / dev / feat / fix / hotfix / backport / docs / learn` 八个名字的形态都有规则——任务分支必须用带斜杠的两段式（如 `feat/spec-0001-t2-api-healthz`），不能建恰好叫 `feat` 的裸分支。原因是 git 的一个实现细节：分支名存储为 `.git/refs/heads/` 目录下的文件路径，分支 `feat` 会占用文件 `feat`，而分支 `feat/xxx` 需要目录 `feat/`——文件与目录同名冲突，一旦建了裸分支 `feat`，之后所有 `feat/*` 分支全部报错。同理 `main/*`、`dev/*` 被禁止（与长存分支名冲突）。短名段用 ASCII kebab-case（`^[a-z0-9]+(-[a-z0-9]+)*$`：小写字母数字加连字符），保证跨平台与 grep 可搜性。
 
 ### Git 地基概念一：提交与历史
 
@@ -91,6 +91,7 @@ git 的每次 commit 做三件事：给整个仓库拍一张**完整快照**、�
 ```bash
 git switch dev && git pull     # 对准 dev 并拉到最新（此时是快进，安全）
 git switch -c feat/spec-0001-t2-api-healthz
+task feat:start  # 保存初始 SHA，开 PR 前用 task feat:base 读取
 ```
 
 `switch -c` 的 c 是 create：建一个新分支标签并让工作区对准它，末尾的 `dev` 指明从哪儿起算——**feat / fix / docs 这类日常任务分支永远从 dev 切出**，因为 dev 是所有任务的归宿，从别处起算会把别人的半成品带进来（两个特殊分支后文讲：hotfix 是唯一从 main 切出的，backport 虽从 dev 切但身份是回流载体）。
@@ -145,7 +146,7 @@ git push --force-with-lease --force-if-includes
 
 ### 第 4 步：开 PR——评审与门禁的容器
 
-PR（Pull Request）是 GitHub 上的一个评审单元：一个**来源分支（head）**请求并进一个**目标分支（base）**，附带的还有 diff 预览、评审意见、自动检查（CI）与合并按钮。本仓库的 PR 规矩都围绕一个事实展开——**PR 标题就是账本行**：合并时它会成为 dev 第一父链上那个 merge commit 的主题，**永久留存**。所以标题不是随手的描述，而是要按固定格式来写——五种合并变体（下表前五行）外加纯文档的 docs 变体（第六行）：
+PR（Pull Request）是 GitHub 上的一个评审单元：一个**来源分支（head）**请求并进一个**目标分支（base）**，附带的还有 diff 预览、评审意见、自动检查（CI）与合并按钮。本仓库的 PR 规矩都围绕一个事实展开——**合入型 PR 的标题决定账本行**：合并时它会成为 dev 第一父链上那个 merge commit 的主题，**永久留存**。所以标题不是随手的描述，而是要按固定格式来写——六种合并变体、文档 squash，以及只评审不直接合并的学习成员变体：
 
 | 方向 | 标题格式 | 例 |
 | --- | --- | --- |
@@ -155,10 +156,15 @@ PR（Pull Request）是 GitHub 上的一个评审单元：一个**来源分支�
 | backport → dev | `合并 hotfix 短名：backport 自 vX.Y.Z` | |
 | dev → main | `合并 Phase N 收口：vX.Y.Z` | |
 | docs → dev | `docs: 一句话` | `docs: guides 写作标准落地` |
+| learn 成员 → 同批聚合 | `评审 learn 成员短名：一句话` | `评审 learn spec-0002-t1-batch-1-codeever：验证布局` |
+| learn 聚合 → dev | `合并 learn 聚合短名：一句话` | `合并 learn spec-0002-t1-batch-1：收录布局笔记` |
 
-标题由 CI 强制校验（六变体正则），而且**分支方向矩阵**在同 job 校验——dev 只接受 feat / fix / backport / docs，main 只接受 hotfix 与 dev，其余 base×head 组合一律拒绝。只验标题字面拦不住"feat 分支的 PR 开向 main"这类方向错误，所以方向与字面必须同时验。还有个容易踩的细节：`edited` 事件显式在触发列表里——PR 开启后**改标题也会触发重跑**，首次蒙混、随后改标题逃逸的路径是堵死的。
+学习分支按[开批指南](learn-finalize.md)从参考任务原始起点切出，聚合与成员不能跟进后续 dev。
+产品 PR 在署名前列出 `task feat:base` 的完整输出，rebase 后仍用原值。
 
-CI 的全貌（六个 job、结果矩阵、skipped 的合法性判读）见 ci-gate.md，这里只记一句：**ci-ok 是唯一必需检查**（2026-11-15 起在 dev / main 配置），它聚合其余所有检查的结果。
+标题由 CI 强制校验（八种路径），而且**分支方向矩阵**在同 job 校验——dev 只接受 feat / fix / backport / docs / 学习聚合，学习聚合只收同批成员 draft，main 只接受 hotfix 与 dev，其余 base×head 组合一律拒绝。只验标题字面拦不住"feat 分支的 PR 开向 main"这类方向错误，所以方向与字面必须同时验。还有个容易踩的细节：`edited` 事件显式在触发列表里——PR 开启后**改标题也会触发重跑**，首次蒙混、随后改标题逃逸的路径是堵死的。
+
+CI 的全貌（六个检查 job 与 ci-ok、结果矩阵、skipped 的合法性判读）见 ci-gate.md，这里只记一句：**ci-ok 是唯一必需检查**（2026-11-15 起在 dev / main 配置），它聚合其余所有检查的结果。
 
 PR 描述按模板填四节：变更 / 验证 / 新增依赖（许可证声明）/ 检查单，外加「写回自查（清单 1）」子节（ADR-0013：SPEC 窗口闭合 / 复述面 / 登记面 / journal 封账 / 终态就位）。**描述末尾有一行 `Assisted-by` 占位必须照实填**——纯文档 PR 走 squash 合入时，PR 描述会成为落地提交的正文，这一行就是落地提交的 trailer；漏填则落地提交过不了署名校验。
 
