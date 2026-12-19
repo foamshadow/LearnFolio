@@ -10,7 +10,7 @@ related: [SPEC-0004, docs/proposals/learn-branch-workflow.md]
 
 ## 正常合并入口的限制
 
-2026-12-18 在 #82 合入 dev（`772559b`）后只读核验 LearnFolio。未创建真实批次，
+本次演练随 PR #83 登记。2026-12-18 在 #82 合入 dev（`772559b`）后只读核验 LearnFolio。未创建真实批次，
 未更改分支保护或仓库设置。
 
 - `gh api repos/foamshadow/LearnFolio` 显示允许 merge、squash，禁用 rebase，合并后自动删分支。
