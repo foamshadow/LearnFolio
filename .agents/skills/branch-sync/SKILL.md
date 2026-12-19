@@ -12,7 +12,8 @@ description: 'Use when 切任务分支、把任务分支或本地 dev 同步到�
 ## 执行合并
 
 - SPEC-0004 学习批次试点关闭。聚合 PR 仅可用 `task merge -- <编号> --dry-run` 预检，
-  成员 PR 不走合并入口。禁止用手工合并绕过，详见 `docs/guides/merge.md`。
+  成员 PR 不走合并入口。若聚合落地复验失败，保留远端备份与封批登记，
+  用 `task learn:recover -- <编号>` 诊断，实际修复走 PR。详见 `docs/guides/merge.md`。
 
 - 合并执行 `task merge`（即 `scripts/merge.sh`）：前置核验有效 `REVIEW: PASS`（target = 当前 PR head、
   body-sha256 = 当前标题与描述）、写回完成、CI 门禁全绿，并已取得人类明确合并授权（停点「PR 合并授权」；

@@ -86,8 +86,31 @@ Learn-Member: DevLMax28 #31 <成员已审 head> docs/learning/DevLMax28/spec-000
 封批名单和回收双亲，抓取远端提交，验证学习起点可达及相对当前 dev 只新增指定笔记。
 成功时输出目标、来源、拟合并树等快照，不推送也不执行合并。预检结论不授权后续落地。
 
-真实执行（含 `--yes`）、`--mode docs` 和成员 PR 均会被拒绝。当前入口无法原子锁定
-两端 SHA，见[平台核验与恢复演练](../journal/2026/2026-12-18-foamshadow-learn-merge-guard.md)。
+t3 规则生效前关闭真实执行（含 `--yes`）。成员 PR 和 `--mode docs` 始终不走聚合入口。
+启用时脚本先推送并确认远端 `backup/learn-<PR>-<UUID>` 指向已审 head，再复读 PR、CI、
+PASS 和封批快照，指定来源 SHA 与 merge 方式。无需其他成员暂停合并。页面操作不受脚本控制，
+独立选择 squash 会失去第二父，也不会触发脚本的事前备份。
+
+### 学习批次落地异常
+
+1. 若请求中断，先查 PR 是否已合并，禁止盲目重试。保持登记 issue 打开，保留其封批正文、
+   PR 快照和备份。将错误中的 `recovery evidence` 另存到登记评论，避免改变封批摘要。
+   远端备份可用 `git fetch origin refs/heads/backup/learn-<PR>-<UUID>` 取回，
+   将 `FETCH_HEAD` 与已审 head 对照。核验失败不自动删除引用。
+2. 对已合并 PR，在完整克隆运行 `task learn:recover -- 123`。工具复核 PASS、登记和回收链，
+   在 dev 第一父链定位本次提交 M，以实际第一父和已审笔记算出预期树 E。
+   即使 dev 已推进，也仅比较 M 与 E。双亲异常、起点撤回、笔记路径已占用、证据不足等
+   返回 `stopped`，人工核对历史。消息错误另按 ADR-0010 处理，内容诊断不能证明消息有效。
+3. 若内容有误，以 M 为共同基线把 M → E 的纠正差异合到本次读取的 dev（`actualDev`）。
+   `no-content-error` 表示落地内容正确，`already-corrected` 表示当前无需再改，
+   `conflict` 表示需要解冲突。仅 `review-required` 可用
+   `task learn:recover -- 123 --patch /tmp/learn-123.patch` 导出新文件，已有文件不覆盖。
+   工具会抓取 Git 对象和计算树，不更新分支、工作树或索引。补丁仅供本地核对，涉及敏感数据
+   时不要导出或公开差异，按独立事件处理。
+4. 经确认从最新 dev 创建 `fix/` 工作树，核对起点仍是报告的 `actualDev`，否则重算。
+   检查补丁后用 `git apply --check` 并应用，复核产品依赖和其他成员后续编辑。无文本冲突
+   仍可能有语义冲突。走正常 CI、评审与合并授权，核实修复落地后再清理未移动的备份并封账。
+   整批回滚另过破坏性操作停点。见[平台核验与演练](../journal/2026/2026-12-18-foamshadow-learn-merge-guard.md)。
 
 ### 常规 PR 快照核验
 
