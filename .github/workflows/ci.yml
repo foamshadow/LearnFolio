@@ -28,7 +28,8 @@ jobs:
             web:
               - 'scripts/learn-finalize.sh'
               - 'scripts/lib/learn-*.mjs'
-              - 'scripts/tests/learn-finalize.test.mjs'
+              - 'scripts/tests/learn-*.mjs'
+              - 'scripts/merge.sh'
               - 'scripts/herdr-review.mjs'
               - 'scripts/lib/review-*.mjs'
               - 'scripts/tests/herdr-review.test.mjs'

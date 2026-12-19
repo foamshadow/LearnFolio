@@ -106,10 +106,15 @@ tasks:
     cmds:
       - bash scripts/tests/merge-snapshot-test.sh
 
-  test:learn:
-    desc: 隔离验证学习分支逐人回收与历史来源
+  learn:recover:
+    desc: 诊断学习批次落地差异，可选导出候选补丁（PR 号 [--patch 新文件]）
     cmds:
-      - node --test scripts/tests/learn-finalize.test.mjs
+      - node scripts/lib/learn-recover.mjs {{.CLI_ARGS}}
+
+  test:learn:
+    desc: 隔离验证学习分支回收与聚合合并保护
+    cmds:
+      - node --test scripts/tests/learn-*.test.mjs
 
   test:herdr:
     desc: Herdr 评审派发自测（在 Git 工作树根目录执行，使用临时库，无需 Herdr 会话或 GitHub）

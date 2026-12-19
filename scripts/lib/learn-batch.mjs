@@ -37,13 +37,13 @@ const authors = keys('## 作者键登记')
 const harnesses = keys('harness 键（')
 const models = keys('model 键（')
 
-function oneLine(body, prefix) {
+export function oneLine(body, prefix) {
   const hits = body.split(/\r?\n/).filter((line) => line.startsWith(prefix))
   check(hits.length === 1, 'expected a single ' + prefix)
   return hits[0].slice(prefix.length)
 }
 
-function checkPass(pr, comments) {
+export function checkPass(pr, comments, { aggregate = false } = {}) {
   const last = comments
     .map((c) => c.body.trimEnd())
     .findLast((body) => /^REVIEW: (PASS|BLOCKED)(\r?\n|$)/.test(body))
@@ -52,11 +52,12 @@ function checkPass(pr, comments) {
     .digest('hex')
   check(
     last?.split(/\r?\n/)[0] === 'REVIEW: PASS' &&
-      oneLine(last, 'target ') === pr.head.sha &&
+      oneLine(last, 'target ') === (aggregate ? pr.headRefOid : pr.head.sha) &&
       oneLine(last, 'body-sha256: ') === hash,
     'missing or stale PASS',
   )
   const key = oneLine(last, 'Reviewer: ')
+  if (aggregate && key === 'none' && last.endsWith('Reviewer: none')) return
   const [h, m, ...extra] = key.split(':')
   check(
     last.endsWith('Reviewer: ' + key) && !extra.length && harnesses.has(h) && models.has(m),
@@ -64,7 +65,7 @@ function checkPass(pr, comments) {
   )
 }
 
-function parseBatch(issue, branch, number) {
+export function parseBatch(issue, branch, state) {
   check(issue.state === 'open' && !issue.pull_request, 'expected open batch issue')
   const b = JSON.parse(issue.body)
   const match = /^learn\/(spec-\d{4}-t\d+)-batch-([1-9]\d*)$/.exec(branch)
@@ -73,7 +74,7 @@ function parseBatch(issue, branch, number) {
       b.task === match[1] &&
       b.batch === Number(match[2]) &&
       Number.isSafeInteger(b.batch) &&
-      b.state === 'open' &&
+      b.state === state &&
       authors.has(b.maintainer),
     'wrong or closed batch',
   )
@@ -106,31 +107,31 @@ function parseBatch(issue, branch, number) {
       if (member.state === 'collected') sha(member.commit)
     }
   }
-  const member = b.members.find(
-    (m) => m.pr === number && ['reviewed', 'collected'].includes(m.state),
-  )
-  check(member, 'member not frozen for this PR')
-  return { batch: b, member }
+  return b
 }
 
-// Read all pages. A newer BLOCKED must not be masked by an older matching PASS.
-export function snapshot(number, branch) {
-  const repo = run('gh', ['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner'])
+export function issueNumber(body) {
+  const id = oneLine(body, 'Learn-Issue: #')
+  check(/^[1-9]\d*$/.test(id), 'invalid Learn-Issue')
+  return id
+}
+
+export function apiFor(repo) {
   check(/^[\w.-]+\/[\w.-]+$/.test(repo), 'invalid repository')
-  const api = (path, ...args) =>
-    JSON.parse(run('gh', ['api', 'repos/' + repo + '/' + path, ...args]))
-  const pr = api('pulls/' + number)
+  return (path, ...args) => JSON.parse(run('gh', ['api', 'repos/' + repo + '/' + path, ...args]))
+}
+
+// A closed member PR may have lost its source branch after collection.
+export function verifyMember(api, repo, branch, issueId, member, pr) {
   check(
-    pr.number === number &&
+    pr.number === member.pr &&
       pr.base.repo.full_name === repo &&
       pr.base.ref === branch &&
       pr.head.repo?.full_name === repo &&
-      !pr.merged,
+      !pr.merged &&
+      issueNumber(pr.body) === issueId,
     'wrong PR base or repository',
   )
-  const issueId = oneLine(pr.body, 'Learn-Issue: #')
-  check(/^[1-9]\d*$/.test(issueId), 'invalid Learn-Issue')
-  const { batch, member } = parseBatch(api('issues/' + issueId), branch, number)
   check(
     pr.head.ref === member.branch &&
       pr.head.sha === member.head &&
@@ -138,7 +139,21 @@ export function snapshot(number, branch) {
       pr.title.split('：').slice(1).join('').trim(),
     'member snapshot mismatch',
   )
-  checkPass(pr, api('issues/' + number + '/comments', '--paginate', '--slurp').flat())
+  checkPass(pr, api('issues/' + member.pr + '/comments', '--paginate', '--slurp').flat())
+}
+
+// Read all pages. A newer BLOCKED must not be masked by an older matching PASS.
+export function snapshot(number, branch) {
+  const repo = run('gh', ['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner'])
+  const api = apiFor(repo)
+  const pr = api('pulls/' + number)
+  const issueId = issueNumber(pr.body)
+  const batch = parseBatch(api('issues/' + issueId), branch, 'open')
+  const member = batch.members.find(
+    (m) => m.pr === number && ['reviewed', 'collected'].includes(m.state),
+  )
+  check(member, 'member not frozen for this PR')
+  verifyMember(api, repo, branch, issueId, member, pr)
   const ref = batch.reference
   check(
     ref.branch.startsWith('feat/' + batch.task + '-') &&
