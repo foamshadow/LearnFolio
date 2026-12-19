@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PR 标题 + 合并方向校验（ADR-0009 D5 / SPEC-0001-A5）
-# 六条变体：feat / fix / hotfix 发布 / hotfix backport / Phase 收口 / docs
+# 原六条变体 + SPEC-0004 两条 learn 路径
 set -euo pipefail
 export LC_ALL=C.UTF-8
 
@@ -33,7 +33,13 @@ expect() {
 
 # 方向矩阵：标题变体与 base×head 必须同时成立
 case "${BASE_REF}|${HEAD_REF}" in
-  "dev|feat/"*) expect "$feat_re" feat ;;
+  "dev|feat/"*)
+    expect "$feat_re" feat
+    node "$(dirname "$0")/../../scripts/lib/learn-pr.mjs"
+    ;;
+  "dev|learn/"*|"learn/"*"|learn/"*)
+    node "$(dirname "$0")/../../scripts/lib/learn-pr.mjs"
+    ;;
   "dev|fix/"*) expect "$fix_re" fix ;;
   "dev|backport/"*) expect "$hotfix_backport_re" backport ;;
   "dev|docs/"*) expect "$docs_re" docs ;;
@@ -41,7 +47,7 @@ case "${BASE_REF}|${HEAD_REF}" in
   "main|dev") expect "$phase_re" phase ;;
   *)
     echo "::error::不允许的合并方向：${BASE_REF} ← ${HEAD_REF}"
-    echo "允许：dev←feat/*、dev←fix/*、dev←backport/*、dev←docs/*、main←hotfix/*、main←dev"
+    echo "允许：dev←feat/*、dev←fix/*、dev←backport/*、dev←docs/*、dev←learn 聚合、learn 聚合←同批 draft 成员、main←hotfix/*、main←dev"
     exit 1
     ;;
 esac
