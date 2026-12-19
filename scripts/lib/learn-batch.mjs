@@ -33,7 +33,7 @@ function keys(section) {
       .map((row) => row.split('|')[1].replaceAll('`', '').trim()),
   )
 }
-const authors = keys('## 作者键登记')
+export const authors = keys('## 作者键登记')
 const harnesses = keys('harness 键（')
 const models = keys('model 键（')
 
@@ -154,6 +154,20 @@ export function snapshot(number, branch) {
   )
   check(member, 'member not frozen for this PR')
   verifyMember(api, repo, branch, issueId, member, pr)
+  const product = verifyReference(api, repo, batch)
+  return {
+    batch,
+    member,
+    issueId,
+    product,
+    open: pr.state === 'open' && pr.draft === true,
+    title: pr.title,
+    body: pr.body,
+  }
+}
+
+// A sealed batch must still agree with its product PR or confirmed start.
+export function verifyReference(api, repo, batch) {
   const ref = batch.reference
   check(
     ref.branch.startsWith('feat/' + batch.task + '-') &&
@@ -161,6 +175,8 @@ export function snapshot(number, branch) {
       Array.isArray(ref.previous),
     'invalid reference',
   )
+  if (ref.startBase !== undefined)
+    check(sha(ref.startBase) === batch.base, 'confirmed start base mismatch')
   let product = null
   if (ref.pr !== null) {
     check(Number.isSafeInteger(ref.pr) && ref.pr > 0, 'invalid product PR')
@@ -173,14 +189,10 @@ export function snapshot(number, branch) {
       'reference base mismatch',
     )
     product = sha(p.head.sha)
-  } else check(typeof ref.start === 'string' && ref.start.trim(), 'missing confirmed start record')
-  return {
-    batch,
-    member,
-    issueId,
-    product,
-    open: pr.state === 'open' && pr.draft === true,
-    title: pr.title,
-    body: pr.body,
-  }
+  } else
+    check(
+      ref.startBase === batch.base && typeof ref.start === 'string' && ref.start.trim(),
+      'missing confirmed start record',
+    )
+  return product
 }

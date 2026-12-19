@@ -60,7 +60,7 @@ Options:
   -h, --help      show this help
 
 Mode defaults to docs for head refs starting with docs/, code otherwise.
-Learn batches: code-only preflight with --dry-run. Live merges are disabled (SPEC-0004).
+Learn aggregates: merge only, with remote backup and post-merge verification.
 EOF
 }
 

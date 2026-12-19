@@ -1,3 +1,4 @@
+import { eligible } from './learn-start.mjs'
 import { inspect, noteEntry, verifyNode } from './learn-history.mjs'
 import { mkdtempSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -140,6 +141,7 @@ function finalize(input, option, ...extra) {
   const { member, batch, issueId } = data
   const refs = readRefs(branch, data)
   fetchHistory(refs)
+  eligible(batch.base, refs.dev)
   const remoteCommit = inspect(refs.remote, data)
   if (remoteCommit) {
     check(ancestor(start, refs.remote), 'local aggregate diverged')

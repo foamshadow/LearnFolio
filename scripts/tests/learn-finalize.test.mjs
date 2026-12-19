@@ -137,6 +137,7 @@ test('malformed pass, wrong author, missing reference source and dirty tree stop
   batch.reference.pr = null
   reject(/confirmed start/, 1)
   batch.reference.start = 'confirmed record'
+  batch.reference.startBase = base
   first.author = 'unknown'
   reject(/invalid or duplicate author/, 1)
   first.author = 'DevLMax28'

@@ -6,7 +6,7 @@ import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { branch, fixture } from './learn-fixture.mjs'
-import { githubLanding, prepare, land } from '../lib/learn-merge.mjs'
+import { prepare, land } from '../lib/learn-merge.mjs'
 
 const cli = fileURLToPath(new URL('../merge.sh', import.meta.url))
 const digest = (s) => createHash('sha256').update(s).digest('hex')
@@ -152,12 +152,11 @@ function server(
   }
 }
 
-test('task merge checks a sealed batch but never submits live merges or squash', (t) => {
+test('task merge dry-run and rejected modes never submit merges', (t) => {
   const f = sealed(t)
   const r = f.invoke('--dry-run')
   assert.equal(r.status, 0, r.stderr)
   assert.equal(JSON.parse(r.stdout).dev, f.dev)
-  f.reject(/pilot closed/, '--yes')
   f.reject(/squash is forbidden/, '--mode', 'docs', '--dry-run')
   f.pr.isCrossRepository = true
   f.save()
@@ -172,6 +171,10 @@ test('task merge checks a sealed batch but never submits live merges or squash',
 
 test('seal, frozen manifest, member PASS and exact recovery commit must match', (t) => {
   const f = sealed(t)
+  f.api['pulls/20'].body = 'Feat-Base: ' + f.dev
+  f.save()
+  assert.throws(f.plan, /reference base mismatch/)
+  f.api['pulls/20'].body = 'Feat-Base: ' + f.base
   f.batch.state = 'open'
   f.freeze()
   assert.throws(f.plan, /closed batch/)
@@ -422,7 +425,9 @@ test('GitHub adapter sends reviewed head and merge method after backup, cleans v
   f.api['issues/42/comments'] = [f.api.comments]
   f.api.landing = f.run('commit-tree', p.tree, '-p', p.dev, '-p', p.head, '-m', p.subject)
   f.save()
-  assert.equal(githubLanding(f.pr, 'test/learn'), f.api.landing)
+  const result = f.invoke('--yes')
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(JSON.parse(result.stdout).landed, f.api.landing)
   assert.equal(f.bare('rev-parse', 'dev'), f.api.landing)
   assert.equal(f.backups(), '')
   assert.equal(f.bare('branch', '--list', branch), '')
