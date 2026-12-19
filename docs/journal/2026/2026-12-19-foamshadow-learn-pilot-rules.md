@@ -28,3 +28,9 @@ related: [SPEC-0004, SPEC-0001, docs/proposals/learn-branch-workflow.md]
   或变更已审标题，旧 PASS 无法回收。聚合入口通过模拟 GitHub 请求和临时裸远端演练。
 - 未创建真实学习分支、发送测试评论或修改 GitHub 保护。真实 draft PR 的评论与工作流、
   成员删源后的 GitHub 元数据和双批次入库须在 t4 记录，不能用合成事件代替。
+
+## PR #84 写回
+
+`task feat:base -- 84` 核对产品 PR 的声明与本地原始记录一致。本地 `task ci` 通过，
+包含 30 项学习分支测试、26 项 Herdr 测试及合并回归。A1 的真实起点与 A2 的真实
+成员 draft 检查留到 t4。本 PR 只验证普通 feat 路径，不计作真实学习批次。
