@@ -112,6 +112,15 @@ if(cmd==='repo')console.log('test/learn')
 else{
  const file=process.env.MOCK+'/api'
  const data=JSON.parse(fs.readFileSync(file))
+ if(path==='repos/test/learn/pulls/42/merge'){
+   const expected=['--method','PUT','-f','sha='+data.aggregate.headRefOid,'-f','merge_method=merge']
+   require('node:assert/strict').deepEqual(process.argv.slice(4),expected)
+   const git=(...args)=>require('node:child_process').execFileSync('git',args,{encoding:'utf8'}).trim()
+   if(!git('--git-dir='+process.env.MOCK+'/origin','branch','--list','backup/learn-*'))throw Error('no backup')
+   git('push','origin',data.landing+':refs/heads/dev')
+   console.log(JSON.stringify({merged:true,sha:data.landing}))
+   process.exit(0)
+ }
  const value=cmd==='pr' && path==='view' ? data.aggregate :
    path==='--paginate' ? data.comments : data[path.replace('repos/test/learn/','')]
  if(!value)throw Error('unexpected request '+path)

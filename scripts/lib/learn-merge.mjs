@@ -1,5 +1,3 @@
-// SPEC-0004 t2. The CLI only prepares a plan. No switch or environment variable
-// can turn an ordinary GitHub head-only merge into a guarded merge.
 import { createHash, randomUUID } from 'node:crypto'
 import { readFileSync, realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -11,6 +9,7 @@ import {
   issueNumber,
   oneLine,
   parseBatch,
+  run,
   sha,
   verifyMember,
 } from './learn-batch.mjs'
@@ -26,7 +25,7 @@ function fetchCommits(...ids) {
   for (const id of ids) check(git('cat-file', '-t', id) === 'commit', 'expected commit ' + id)
 }
 
-function seal(pr, repo, comments) {
+export function seal(pr, repo, comments) {
   const branch = pr.headRefName
   check(
     /^learn\/spec-\d{4}-t\d+-batch-[1-9]\d*$/.test(branch) &&
@@ -72,6 +71,43 @@ function verifyNotes(dev, tree, members) {
     check(noteEntry(tree, m.note) === noteEntry(m.head, m.note), 'note contents changed: ' + m.note)
 }
 
+function expectedTree(dev, head, batch) {
+  check(
+    git('merge-base', '--all', batch.base, dev) === batch.base,
+    'dev no longer contains learning base',
+  )
+  const tree = sha(git('merge-tree', '--write-tree', dev, head))
+  verifyNotes(dev, tree, batch.members)
+  return tree
+}
+
+// A newer dev tip can include unrelated work after this PR. Anchor the
+// verification to the PR merge commit on the first-parent chain.
+export function landing(landed, head, batch, evidence = {}) {
+  evidence.landed = sha(landed)
+  const dev = sha(remote('dev'))
+  fetchCommits(dev, landed)
+  const parents = git('show', '-s', '--format=%P', landed)
+  const [base] = parents.split(' ')
+  const tree = git('rev-parse', landed + '^{tree}')
+  Object.assign(evidence, {
+    actualDev: dev,
+    parents,
+    actualBase: base,
+    tree,
+    diff: git('diff', '--no-renames', '--name-status', sha(base), landed, '--'),
+  })
+  check(parents === base + ' ' + sha(head), 'unexpected landing parents')
+  check(
+    git('rev-list', '--first-parent', dev).split('\n').includes(landed),
+    'landing missing from dev first-parent chain',
+  )
+  inspect(head, { batch })
+  for (const m of batch.members) git('merge-base', '--is-ancestor', m.head, landed)
+  evidence.recomputedTree = expectedTree(base, head, batch)
+  return evidence
+}
+
 export function prepare(pr, repo, comments) {
   check(git('rev-parse', '--is-shallow-repository') === 'false', 'full clone required')
   const branch = pr.headRefName
@@ -82,12 +118,7 @@ export function prepare(pr, repo, comments) {
     check(remote(branch) === head, 'aggregate head moved')
     fetchCommits(dev, head)
     inspect(head, { batch })
-    check(
-      git('merge-base', '--all', batch.base, dev) === batch.base,
-      'dev no longer contains learning base',
-    )
-    const tree = sha(git('merge-tree', '--write-tree', dev, head))
-    verifyNotes(dev, tree, batch.members)
+    const tree = expectedTree(dev, head, batch)
     if (remote('dev') === dev && remote(branch) === head)
       return {
         pr: pr.number,
@@ -96,6 +127,7 @@ export function prepare(pr, repo, comments) {
         head,
         dev,
         tree,
+        base: batch.base,
         members: batch.members,
         subject: pr.title + ' (#' + pr.number + ')',
       }
@@ -103,12 +135,11 @@ export function prepare(pr, repo, comments) {
   throw Error('unstable remote refs; repeat preflight')
 }
 
-// Only a platform enforcing BOTH expected refs and a two-parent merge may
-// implement this operation. The local bare-repo fixture supplies the contract.
+// GitHub pins only the head. Always verify the actual result before cleanup.
 export function land(recheck, platform) {
   const initial = recheck()
   const backup = 'backup/learn-' + initial.pr + '-' + randomUUID()
-  git('push', '--no-follow-tags', 'origin', initial.head + ':refs/heads/' + backup)
+
   const evidence = {
     backup,
     expectedHead: initial.head,
@@ -117,6 +148,7 @@ export function land(recheck, platform) {
     expectedDiff: initial.members.map((m) => 'A\t' + m.note).sort(),
   }
   try {
+    git('push', '--no-follow-tags', 'origin', initial.head + ':refs/heads/' + backup)
     check(remote(backup) === initial.head, 'missing recovery ref')
     const plan = recheck()
     check(
@@ -129,27 +161,17 @@ export function land(recheck, platform) {
     evidence.expectedDev = plan.dev
     evidence.expectedTree = plan.tree
     const landed = sha(platform.merge({ ...plan, method: 'merge' }))
-    evidence.landed = landed
-    fetchCommits(landed)
-    evidence.parents = git('show', '-s', '--format=%P', landed)
-    evidence.tree = git('rev-parse', landed + '^{tree}')
-    evidence.diff = git('diff', '--no-renames', '--name-status', plan.dev, landed, '--')
-    evidence.actualDev = remote('dev')
-    check(
-      evidence.actualDev === landed && evidence.parents === plan.dev + ' ' + plan.head,
-      'unexpected landing parents or dev',
-    )
+    landing(landed, plan.head, plan, evidence)
     check(
       git('show', '-s', '--format=%s', landed) === plan.subject &&
         !git('show', '-s', '--format=%b', landed),
       'unexpected merge message',
     )
-    check(evidence.tree === plan.tree, 'unexpected landed tree')
-    verifyNotes(plan.dev, landed, plan.members)
-    for (const m of plan.members) git('merge-base', '--is-ancestor', m.head, landed)
+    check(evidence.tree === evidence.recomputedTree, 'unexpected landed tree')
     // Delete only unchanged refs. An already auto-deleted source needs no action.
     if (remote(plan.branch) !== null) platform.remove(plan.branch, plan.head)
     platform.remove(backup, plan.head)
+    platform.verified?.(evidence)
     return landed
   } catch (error) {
     throw new Error(error.message + '; recovery evidence: ' + JSON.stringify(evidence), {
@@ -158,11 +180,91 @@ export function land(recheck, platform) {
   }
 }
 
+export function liveSnapshot(repo, number) {
+  check(/^[1-9]\d*$/.test(String(number)), 'invalid PR number')
+  const api = apiFor(repo)
+  const pr = JSON.parse(
+    run('gh', [
+      'pr',
+      'view',
+      String(number),
+      '--repo',
+      repo,
+      '--json',
+      'number,title,body,headRefOid,baseRefName,headRefName,isCrossRepository,state,isDraft,mergeable,mergeStateStatus,mergeCommit',
+    ]),
+  )
+  check(pr.number === Number(number), 'wrong PR')
+  const comments = api('issues/' + number + '/comments', '--paginate', '--slurp').flat()
+  return { pr, comments }
+}
+
+export function githubLanding(initial, repo) {
+  const api = apiFor(repo)
+  return land(
+    () => {
+      const { pr, comments } = liveSnapshot(repo, initial.number)
+      check(
+        pr.state === 'OPEN' &&
+          !pr.isDraft &&
+          pr.mergeable === 'MERGEABLE' &&
+          pr.mergeStateStatus === 'CLEAN',
+        'PR no longer ready',
+      )
+      check(
+        ['headRefName', 'headRefOid', 'title', 'body'].every((k) => initial[k] === pr[k]),
+        'approved PR changed',
+      )
+      return prepare(pr, repo, comments)
+    },
+    {
+      merge(plan) {
+        const result = api(
+          'pulls/' + plan.pr + '/merge',
+          '--method',
+          'PUT',
+          '-f',
+          'sha=' + plan.head,
+          '-f',
+          'merge_method=merge',
+        )
+        check(result.merged === true, 'GitHub did not confirm merge')
+        return result.sha
+      },
+      verified({ expectedDev, actualBase, actualDev }) {
+        console.error(
+          '[learn-merge] verified',
+          JSON.stringify({ expectedDev, actualBase, actualDev }),
+        )
+      },
+      remove(name, expected) {
+        // Conditional deletion only: a concurrent replacement must survive.
+        const ref = 'refs/heads/' + name
+        git(
+          'push',
+          '--no-follow-tags',
+          '--force-with-lease=' + ref + ':' + expected,
+          '--force-if-includes',
+          'origin',
+          ':' + ref,
+        )
+      },
+    },
+  )
+}
+
+// t3 changes this together with the branch vocabulary and CI directions.
+const pilotEnabled = false
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const [pr, repo, comments] = process.argv.slice(2)
+    const [pr, repo, comments, mode] = process.argv.slice(2)
     const read = (path) => JSON.parse(readFileSync(path, 'utf8'))
-    console.log(JSON.stringify(prepare(read(pr), repo, read(comments)), null, 2))
+    if (mode === 'execute') {
+      check(pilotEnabled, 'pilot closed until SPEC-0004 t3')
+      console.log(JSON.stringify({ landed: githubLanding(read(pr), repo) }))
+    } else {
+      console.log(JSON.stringify(prepare(read(pr), repo, read(comments)), null, 2))
+    }
   } catch (error) {
     console.error('[learn-merge]', error.message)
     process.exitCode = 1

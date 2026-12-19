@@ -2,11 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { writeFileSync } from 'node:fs'
+import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { branch, fixture } from './learn-fixture.mjs'
-import { prepare, land } from '../lib/learn-merge.mjs'
+import { githubLanding, prepare, land } from '../lib/learn-merge.mjs'
 
 const cli = fileURLToPath(new URL('../merge.sh', import.meta.url))
 const digest = (s) => createHash('sha256').update(s).digest('hex')
@@ -88,17 +88,45 @@ function sealed(t) {
     run('push', 'origin', newer + ':refs/heads/dev')
     return newer
   }
-  return { ...f, pr, save, freeze, approve, invoke, reject, plan, bare, backups, advance }
+  function recover(...args) {
+    pr.state = 'MERGED'
+    pr.mergeCommit ??= { oid: bare('rev-parse', 'dev') }
+    api['issues/42/comments'] = [api.comments]
+    save()
+    const result = spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL('../lib/learn-recover.mjs', import.meta.url)), '42', ...args],
+      { cwd, env, encoding: 'utf8' },
+    )
+    assert.ok(result.stdout, result.stderr)
+    return JSON.parse(result.stdout)
+  }
+  return { ...f, pr, recover, save, freeze, approve, invoke, reject, plan, bare, backups, advance }
 }
 
 // Simulate a server which performs one atomic compare-and-swap of both refs.
 // No test flag is accepted by the production shell entry point.
-function server(f, { before = () => {}, autoDelete = true, broken = false, squash = false } = {}) {
+function server(
+  f,
+  {
+    before = () => {},
+    autoDelete = true,
+    broken = false,
+    squash = false,
+    followDev = false,
+    after = () => {},
+  } = {},
+) {
   const { bare, run, dir, env } = f
   return {
     merge({ dev, head, tree, subject, method }) {
       assert.equal(method, 'merge')
       before()
+      if (followDev) {
+        dev = bare('rev-parse', 'dev')
+        run('fetch', 'origin', 'dev')
+        tree = run('merge-tree', '--write-tree', dev, head)
+      }
       const commit = run(
         'commit-tree',
         broken ? dev + '^{tree}' : tree,
@@ -115,6 +143,7 @@ function server(f, { before = () => {}, autoDelete = true, broken = false, squas
         stdio: 'pipe',
         input: `start\n${action} refs/heads/${branch} ${head}\nupdate refs/heads/dev ${commit} ${dev}\ndelete refs/pending/42 ${commit}\nprepare\ncommit\n`,
       })
+      after(commit)
       return commit
     },
     remove(name, expected) {
@@ -285,4 +314,136 @@ test('two members survive auto-deletion with only their notes in dev', (t) => {
     [second.note, f.first.note].sort(),
   )
   assert.equal(f.backups(), '')
+})
+
+test('late dev advance and a later PR do not invalidate a valid landing', (t) => {
+  const f = sealed(t)
+  let newer
+  const landed = land(
+    f.plan,
+    server(f, {
+      before: () => {
+        newer = f.run(
+          'commit-tree',
+          f.opening + '^{tree}',
+          '-p',
+          f.dev,
+          '-m',
+          'concurrent product change',
+        )
+        f.run('push', 'origin', newer + ':refs/heads/dev')
+      },
+      followDev: true,
+      after(commit) {
+        const next = f.run('commit-tree', commit + '^{tree}', '-p', commit, '-m', 'later')
+        f.run('push', 'origin', next + ':refs/heads/dev')
+      },
+    }),
+  )
+  assert.equal(f.run('rev-parse', landed + '^1'), newer)
+  assert.equal(f.run('show', landed + ':product'), 'reference')
+  assert.notEqual(f.bare('rev-parse', 'dev'), landed)
+  assert.equal(f.backups(), '')
+  f.pr.mergeCommit = { oid: landed }
+  assert.equal(f.recover().status, 'no-content-error')
+})
+
+function contaminate(f) {
+  const plan = f.plan()
+  // A server error introduces student code alongside the approved note.
+  const landed = f.run(
+    'commit-tree',
+    f.first.head + '^{tree}',
+    '-p',
+    plan.dev,
+    '-p',
+    plan.head,
+    '-m',
+    plan.subject,
+  )
+  assert.throws(
+    () =>
+      land(f.plan, {
+        merge() {
+          f.run('push', 'origin', landed + ':refs/heads/dev', ':refs/heads/' + branch)
+          return landed
+        },
+      }),
+    /unexpected landed tree/,
+  )
+  f.pr.mergeCommit = { oid: landed }
+  f.run('switch', '-q', '--detach', landed)
+  return landed
+}
+
+test('diagnosis preserves later edits and produces a reviewable patch only on request', (t) => {
+  const f = sealed(t)
+  contaminate(f)
+  f.write(f.first.note, 'updated later')
+  f.write('unrelated', 'later')
+  f.run('add', '.')
+  f.run('commit', '-qm', 'later')
+  f.run('push', 'origin', 'HEAD:dev')
+  const patch = join(f.dir, 'candidate.patch')
+  const report = f.recover()
+  assert.equal(report.status, 'review-required', JSON.stringify(report))
+  assert.equal(report.changes, 'D\tadded\nM\tproduct')
+  assert.equal(f.run('show', report.candidate + ':' + f.first.note), 'updated later')
+  assert.equal(f.run('show', report.candidate + ':unrelated'), 'later')
+  assert.equal(f.run('show', report.candidate + ':product'), 'new dev')
+  assert.equal(f.recover('--patch', patch).patch, patch)
+  assert.equal(f.recover('--patch', patch).status, 'stopped')
+  assert.equal(f.run('status', '--porcelain'), '')
+  assert.equal(f.bare('rev-parse', 'dev'), f.head())
+  f.run('apply', '--index', patch)
+  assert.equal(f.run('write-tree'), report.candidate)
+  f.run('commit', '-qm', 'repair')
+  f.run('push', 'origin', 'HEAD:dev')
+  assert.equal(f.recover().status, 'already-corrected')
+})
+
+test('conflicting later edit or invalid seal cannot export a candidate', (t) => {
+  const f = sealed(t)
+  contaminate(f)
+  f.write('product', 'later conflict')
+  f.run('commit', '-qam', 'later')
+  f.run('push', 'origin', 'HEAD:dev')
+  const patch = join(f.dir, 'candidate.patch')
+  assert.equal(f.recover('--patch', patch).status, 'conflict')
+  f.api['issues/9'].body += ' '
+  assert.equal(f.recover('--patch', patch).status, 'stopped')
+  assert.equal(existsSync(patch), false)
+  assert.equal(f.bare('rev-parse', f.backups()), f.pr.headRefOid)
+})
+
+test('GitHub adapter sends reviewed head and merge method after backup, cleans verified refs', (t) => {
+  const f = sealed(t)
+  const p = f.plan()
+  f.api['issues/42/comments'] = [f.api.comments]
+  f.api.landing = f.run('commit-tree', p.tree, '-p', p.dev, '-p', p.head, '-m', p.subject)
+  f.save()
+  assert.equal(githubLanding(f.pr, 'test/learn'), f.api.landing)
+  assert.equal(f.bare('rev-parse', 'dev'), f.api.landing)
+  assert.equal(f.backups(), '')
+  assert.equal(f.bare('branch', '--list', branch), '')
+})
+
+test('a note introduced in the last race window blocks cleanup and repair even if identical', (t) => {
+  const f = sealed(t)
+  assert.throws(
+    () =>
+      land(
+        f.plan,
+        server(f, {
+          followDev: true,
+          before() {
+            const changed = f.run('commit-tree', 'HEAD^{tree}', '-p', f.dev, '-m', 'existing note')
+            f.run('push', 'origin', changed + ':refs/heads/dev')
+          },
+        }),
+      ),
+    /unexpected first-parent diff/,
+  )
+  assert.equal(f.bare('rev-parse', f.backups()), f.head())
+  assert.equal(f.recover().status, 'stopped')
 })

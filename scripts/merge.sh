@@ -236,17 +236,22 @@ if [[ -z "$pass_id" ]]; then
   die "no PASS comment matches head $head_sha and current body-sha256 $current_hash"
 fi
 
-# Never fall through to gh pr merge: --match-head-commit cannot pin dev.
+# Learning batches require a verified backup and actual first-parent checks.
 if [[ "$head_ref" == learn/* ]]; then
   need_cmd node
   [[ "$pass_target" == "$head_sha" ]] || die "learn: full PASS target required"
-  GIT_NO_REPLACE_OBJECTS=1 node "$SCRIPT_DIR/lib/learn-merge.mjs" "$tmp/pr.json" "$repo" "$tmp/comments.json" ||
-    die "learn: preflight failed"
   if ((dry_run)); then
-    log "learn: preflight only, pilot closed (no atomic base/head and merge-method guarantee)"
+    GIT_NO_REPLACE_OBJECTS=1 node "$SCRIPT_DIR/lib/learn-merge.mjs" "$tmp/pr.json" "$repo" "$tmp/comments.json" ||
+      die "learn: preflight failed"
     exit 0
   fi
-  die "learn: pilot closed; no atomic base/head and merge-method guarantee"
+  if ((!assume_yes)); then
+    printf 'Type merge to merge learning PR #%s: ' "$pr" >&2
+    read -r answer && [[ "$answer" == merge ]] || die "aborted by operator"
+  fi
+  GIT_NO_REPLACE_OBJECTS=1 node "$SCRIPT_DIR/lib/learn-merge.mjs" "$tmp/pr.json" "$repo" "$tmp/comments.json" execute ||
+    die "learn: check PR state and recovery evidence before retrying"
+  exit 0
 fi
 
 # 4. Branch-derived path: docs/* is squash + snapshot body; everything else is
