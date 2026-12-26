@@ -7,11 +7,13 @@ catalogMode: strict
 
 catalog:
   '@nuxt/eslint': 1.17.0
+  '@nuxt/ui': 4.13.3
   eslint: 10.15.0
   eslint-config-prettier: 10.1.8
   lefthook: 2.2.2
   nuxt: 4.6.4
   prettier: 3.10.1
+  tailwindcss: 4.3.5
   typescript: 5.9.3
   vue: 3.5.45
   vue-tsc: 3.3.14
@@ -21,5 +23,7 @@ catalog:
 allowBuilds:
   esbuild: true
   lefthook: false
+  # vue-demi 已随包提供 Vue 3 适配文件，无需在安装时切换 Vue 版本。
+  vue-demi: false
 
 # engines 仅声明：本地以 .nvmrc + fnm 为准，CI 用 setup-node 的 node-version-file

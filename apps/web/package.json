@@ -13,7 +13,9 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@nuxt/ui": "catalog:",
     "nuxt": "catalog:",
+    "tailwindcss": "catalog:",
     "vue": "catalog:"
   },
   "devDependencies": {
