@@ -1,0 +1,7 @@
+.illustration {
+  display: grid;
+  place-items: center;
+  background-image: radial-gradient(circle, var(--ui-border-accented) 1px, transparent 1px);
+  background-size: 18px 18px;
+  mask-image: radial-gradient(ellipse, var(--ui-bg) 54%, transparent 75%);
+}

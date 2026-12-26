@@ -77,7 +77,7 @@ Agent 在实施或复盘时结合实际代码，沿输入、状态变化和输�
 
 <!-- 条目 A1、A2…：只追加、不重排、不复用；废弃划掉留槽。引用格式：SPEC-0002-A3 -->
 
-- [ ] A1 **UI、布局与样式基座**：t1 在首页核对默认布局的页脚以及首页、文章、时间线、关于四个导航入口的链接地址。目标页随 t4、t5 接通，t6 按 A5 验证全站跳转。`@nuxt/ui`（含 Tailwind CSS）与 CSS Modules 在 `apps/web` 中可用；所有新增依赖均经根 `pnpm-workspace.yaml` 的 `catalog:` 锁定（`task check:catalog` 通过），对应 PR 已声明依赖许可证；存在消费 `@nuxt/ui` 语义 CSS 变量的 CSS Modules 示例且不硬编码明暗色值。
+- [x] A1 **UI、布局与样式基座**：t1 在首页核对默认布局的页脚以及首页、文章、时间线、关于四个导航入口的链接地址。目标页随 t4、t5 接通，t6 按 A5 验证全站跳转。`@nuxt/ui`（含 Tailwind CSS）与 CSS Modules 在 `apps/web` 中可用；所有新增依赖均经根 `pnpm-workspace.yaml` 的 `catalog:` 锁定（`task check:catalog` 通过），对应 PR 已声明依赖许可证；存在消费 `@nuxt/ui` 语义 CSS 变量的 CSS Modules 示例且不硬编码明暗色值。
 - [ ] A2 **暗色主题与错误兜底**：`layouts/default.vue` 提供三态暗色切换（`system` / `light` / `dark`，基于 `@nuxt/ui` 内置 `@nuxtjs/color-mode`，刷新页面无明暗闪烁 FOUC）；暗色与浅色模式下核心区域与 CSS Modules 样式对比度正常、无视觉割裂；访问不存在的路由渲染全局 `error.vue`（含明确 404 状态与返回首页入口）。
 - [ ] A3 **`@nuxt/content` 双集合内容管线与边界守卫**：`apps/web/content.config.ts` 定义 `articles` 与 `timeline` 两个集合并启用强 schema 校验（`articles` 至少校验独立于路径和标题且唯一的 `articleId`、`title`、`description`、`date`、`tags`、`draft`，可选 `source`；`timeline` 至少校验 `title`、`date`、`phase`、`summary`，可选 `link`）；逐文件校验必填字段与日期格式，构建时对整个文章集合检查 `articleId` 唯一性。校验失败须定位源文件，重复时列出冲突文件。生成生产索引前排除 `draft: true`，用带唯一正文标记的临时草稿验证公开索引中查不到该条目和标记。错误样例和测试草稿在验证后清理；Web 侧内容查询仅读取 `apps/web/content/`，不跨目录读取仓库根 `docs/`（`docs/learning/` 零直通）。
 - [ ] A4 **首批真实蒸馏内容与策展里程碑**：`apps/web/content/articles/` 至少包含 2 篇由 Phase 0 真实工程经历蒸馏而成的可读中文文章（非占位符文本，无未解释的内部 PR/SHA 流水账）；`apps/web/content/timeline/` 包含覆盖立项至 Phase 0 收口（`v0.1.0`）的关键里程碑条目；`apps/web/content/README.md` 写明目录约定、frontmatter 字段与蒸馏口径。
@@ -94,3 +94,4 @@ Agent 在实施或复盘时结合实际代码，沿输入、状态变化和输�
 - 2026-12-14 按 ADR-0015 明确人工或 AI 蒸馏边界，原四项任务细分为七个独立 feat，补充自愿反馈的讲解指导、内容反例与构建产物验证。
 - 2026-12-14 复核后明确导航分阶段验收、文章标识集合级检查与生产索引的草稿隔离。
 - 2026-12-14 经非作者核心成员 codeever 批准，状态从 `draft` 转为 `ready`。任务范围与验收标准不变。
+- 2026-12-26 t1（PR #85）完成 A1。Nuxt UI 与 Tailwind CSS 经 catalog 锁定，PR 已列两项 MIT 许可证。生产首页四档宽度核对四个入口地址、页脚与唯一 main，CSS Modules 点阵随语义边框色变化。开发态未匹配路由提示保留至 t4、t5 接通页面。完整跳转验收留在 A5，状态保持 `ready`。
