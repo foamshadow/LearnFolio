@@ -6,6 +6,7 @@ packages:
 catalogMode: strict
 
 catalog:
+  '@nuxt/content': 3.17.1
   '@nuxt/eslint': 1.17.0
   '@nuxt/ui': 4.13.3
   eslint: 10.15.0
@@ -17,6 +18,8 @@ catalog:
   typescript: 5.9.3
   vue: 3.5.45
   vue-tsc: 3.3.14
+  yaml: 2.9.1
+  zod: 4.6.7
 
 # 构建脚本白名单：esbuild 经 Nuxt 安装平台二进制；lefthook 的 postinstall 会自动
 # install hooks，改由 task setup:hooks 显式执行（避免 pnpm install 的隐藏副作用）
