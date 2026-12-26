@@ -10,7 +10,7 @@ const navigation = [
 <template>
   <div class="flex min-h-dvh flex-col">
     <header class="border-b border-default">
-      <UContainer class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-5">
+      <UContainer class="flex flex-wrap items-center justify-between gap-x-2 gap-y-3 py-5">
         <NuxtLink
           to="/"
           class="flex items-center gap-2 text-xl font-bold tracking-tight text-highlighted"
@@ -25,7 +25,8 @@ const navigation = [
           </svg>
           LearnFolio
         </NuxtLink>
-        <SiteNav :items="navigation" />
+        <SiteNav :items="navigation" class="order-last sm:order-none sm:ml-auto sm:mr-6" />
+        <ThemePicker />
       </UContainer>
     </header>
 
