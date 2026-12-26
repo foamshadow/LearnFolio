@@ -13,10 +13,13 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@nuxt/content": "catalog:",
     "@nuxt/ui": "catalog:",
     "nuxt": "catalog:",
     "tailwindcss": "catalog:",
-    "vue": "catalog:"
+    "vue": "catalog:",
+    "yaml": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@nuxt/eslint": "catalog:",
