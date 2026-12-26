@@ -266,6 +266,7 @@ model 键（= 官方 API id 的 kebab-case 小写；快照后缀照抄，不自�
 | 键 | 官方全称 |
 | --- | --- |
 | `deepseek-v4.1-flash-1017` | DeepSeek-V4.1-Flash-1017 |
+| `deepseek-v4.1-flash-1214` | DeepSeek-V4.1-Flash-1214 |
 | `glm-5.3` | GLM-5.3 |
 | `glm-5.3-flash` | GLM-5.3-Flash |
 | `glm-5.4` | GLM-5.4 |
