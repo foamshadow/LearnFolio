@@ -3,6 +3,10 @@
   color: var(--ui-text);
 }
 
+.prose > :first-child {
+  margin-top: 0;
+}
+
 .prose :where(p, li) {
   line-height: 1.95;
 }
@@ -10,6 +14,7 @@
 .prose :where(h2, h3, h4, h5, h6) {
   line-height: 1.5;
   text-wrap: balance;
+  scroll-margin-top: 5rem;
 }
 
 .prose pre {

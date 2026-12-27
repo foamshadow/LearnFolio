@@ -10,11 +10,19 @@ const { data: article, error } = await useAsyncData(`article:${slug}`, () =>
 if (error.value) throw createError({ status: 500, fatal: true, cause: error.value })
 if (!article.value) throw createError({ status: 404, fatal: import.meta.client })
 
+const body = useTemplateRef('body')
+const links = computed(() => article.value?.body.toc?.links ?? [])
+const { sections, activeId, selectSection } = useArticleToc(body, links)
+
 useHead({ title: `${article.value.title} · LearnFolio` })
 </script>
 
 <template>
-  <UContainer v-if="article" class="w-full max-w-3xl py-8 sm:py-12">
+  <UContainer
+    v-if="article"
+    class="w-full max-w-3xl py-8 sm:py-12"
+    :class="{ 'lg:max-w-6xl': sections.length }"
+  >
     <NuxtLink
       to="/articles"
       class="inline-flex items-center gap-2 py-2 text-sm font-medium text-emerald-700 underline-offset-4 hover:underline dark:text-emerald-400"
@@ -31,19 +39,34 @@ useHead({ title: `${article.value.title} · LearnFolio` })
       返回文章列表
     </NuxtLink>
     <article class="mt-6 wrap-anywhere">
-      <header class="mb-8 border-b border-default pb-7">
+      <header class="border-b border-default pb-7">
         <h1
-          class="text-3xl leading-snug font-bold tracking-tight text-balance text-highlighted sm:text-4xl"
+          class="max-w-4xl text-3xl leading-snug font-bold tracking-tight text-balance text-highlighted sm:text-4xl"
         >
           {{ article.title }}
         </h1>
-        <p class="mt-4 text-base leading-8 text-muted sm:text-lg">{{ article.description }}</p>
+        <p class="mt-4 max-w-3xl text-base leading-8 text-muted sm:text-lg">
+          {{ article.description }}
+        </p>
         <div class="mt-5 flex flex-wrap items-baseline gap-x-5 gap-y-2 text-sm">
           <time class="font-mono text-muted" :datetime="article.date">{{ article.date }}</time>
           <ArticleTags :tags="article.tags" />
         </div>
       </header>
-      <ContentRenderer :value="article" :class="styles.prose" />
+      <div
+        class="lg:pt-8"
+        :class="{ 'lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-14': sections.length }"
+      >
+        <ArticleToc
+          v-if="sections.length"
+          :sections="sections"
+          :active-id="activeId"
+          @select="selectSection"
+        />
+        <div ref="body" class="min-w-0 pt-6 lg:col-start-1 lg:row-start-1 lg:pt-0">
+          <ContentRenderer :value="article" :class="styles.prose" />
+        </div>
+      </div>
     </article>
   </UContainer>
 </template>
