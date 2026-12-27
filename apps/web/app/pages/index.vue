@@ -8,7 +8,7 @@ const { data: articles, error } = await useAsyncData('latest-articles', () =>
     .where('draft', '=', false)
     .order('date', 'DESC')
     .order('articleId', 'DESC')
-    .select('articleId', 'date', 'title', 'description')
+    .select('articleId', 'path', 'date', 'title', 'description')
     .limit(3)
     .all(),
 )
@@ -51,6 +51,7 @@ const { data: articles, error } = await useAsyncData('latest-articles', () =>
         <ArticlePreview
           v-for="article in articles"
           :key="article.articleId"
+          :path="article.path"
           :title="article.title"
           :date="article.date"
           :description="article.description"

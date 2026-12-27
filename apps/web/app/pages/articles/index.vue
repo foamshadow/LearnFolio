@@ -6,7 +6,7 @@ const { data: articles, error } = await useAsyncData('published-articles', () =>
     .where('draft', '=', false)
     .order('date', 'DESC')
     .order('articleId', 'DESC')
-    .select('articleId', 'date', 'title', 'description', 'tags')
+    .select('articleId', 'path', 'date', 'title', 'description', 'tags')
     .all(),
 )
 
@@ -49,17 +49,11 @@ const { tags, selectedTags, filteredArticles, toggleTag, reset } = useArticleFil
             v-for="article in filteredArticles"
             :key="article.articleId"
             :date="article.date"
+            :path="article.path"
             :title="article.title"
             :description="article.description"
           >
-            <ul
-              class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-emerald-700 dark:text-emerald-400"
-              aria-label="文章标签"
-            >
-              <li v-for="tag in new Set(article.tags)" :key="tag" class="wrap-anywhere">
-                #{{ tag }}
-              </li>
-            </ul>
+            <ArticleTags :tags="article.tags" class="mt-3" />
           </ArticlePreview>
         </div>
         <div v-else class="py-10">

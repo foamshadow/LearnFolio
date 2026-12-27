@@ -1,0 +1,23 @@
+.prose {
+  font-size: 1.0625rem;
+  color: var(--ui-text);
+}
+
+.prose :where(p, li) {
+  line-height: 1.95;
+}
+
+.prose :where(h2, h3, h4, h5, h6) {
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.prose pre {
+  /* 为窄屏常驻的复制按钮留出空间，避免遮住首行代码。 */
+  padding-inline-end: 3.5rem;
+  overflow-wrap: anywhere;
+}
+
+.prose table {
+  min-width: 32rem;
+}
