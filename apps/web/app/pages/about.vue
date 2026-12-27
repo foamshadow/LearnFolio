@@ -35,7 +35,7 @@ useHead({ title: '关于 · LearnFolio' })
         <div class="grid gap-2 py-5 sm:grid-cols-[8rem_1fr]">
           <dt class="font-semibold">服务与接口</dt>
           <dd class="leading-7 text-muted">
-            后端用 Go 提供健康检查，从 OpenAPI 接口定义生成前端使用的 TypeScript 类型。
+            后端用 Go 提供健康检查，并用 OpenAPI 描述接口的请求和响应。
           </dd>
         </div>
       </dl>
