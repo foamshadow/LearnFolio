@@ -319,7 +319,7 @@ task ci
 3. `pnpm --filter @learnfolio/web lint`；
 4. `pnpm --filter @learnfolio/web format:check`（Prettier）；
 5. `pnpm --filter @learnfolio/web typecheck`（`nuxt typecheck` + `vue-tsc`）；
-6. `pnpm --filter @learnfolio/web build`；
+6. `pnpm --filter @learnfolio/web exec node --test tests/content.test.mjs`（内容校验），再运行 `pnpm --filter @learnfolio/web build`；
 7. `cd apps/api && go build ./...`；
 8. `cd apps/api && go test ./...`；
 9. `cd apps/api && golangci-lint run ./...`；

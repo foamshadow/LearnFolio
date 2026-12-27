@@ -38,7 +38,7 @@ related: [ADR-0009, ADR-0011, SPEC-0001, ADR-0003, ADR-0004]
 ```
 pull_request 事件（对 PR 检查，结果挂 head SHA）      push 事件（dev / main 被推送，全量跑）
 ├─ changes        改动范围探测                ├─ web / api（不受 changes 裁剪，全量）
-├─ web            Node 侧 lint/typecheck/build ├─ attribution（before..after 区间）
+├─ web            lint/typecheck/test/build    ├─ attribution（before..after 区间）
 ├─ api            Go 侧 build/test/lint
 ├─ title          标题与方向、启动记录及 draft 约束
 ├─ pr-meta        PR 描述末行 trailer / 无评审状态行

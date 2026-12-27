@@ -47,11 +47,12 @@ tasks:
       - task: ci:api
 
   ci:web:
-    desc: Web 端 lint / format / typecheck / build
+    desc: Web 端 lint / format / typecheck / 内容校验测试 / build
     cmds:
       - pnpm --filter @learnfolio/web lint
       - pnpm --filter @learnfolio/web format:check
       - pnpm --filter @learnfolio/web typecheck
+      - pnpm --filter @learnfolio/web exec node --test tests/content.test.mjs
       - pnpm --filter @learnfolio/web build
 
   ci:api:
