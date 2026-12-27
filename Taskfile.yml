@@ -52,7 +52,7 @@ tasks:
       - pnpm --filter @learnfolio/web lint
       - pnpm --filter @learnfolio/web format:check
       - pnpm --filter @learnfolio/web typecheck
-      - pnpm --filter @learnfolio/web exec node --test tests/content.test.mjs
+      - pnpm --filter @learnfolio/web exec node --test tests/content.test.mjs tests/article-filter.test.mjs
       - pnpm --filter @learnfolio/web build
 
   ci:api:
