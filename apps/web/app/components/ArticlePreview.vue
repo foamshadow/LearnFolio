@@ -8,6 +8,7 @@ defineProps<{ date: string; title: string; description: string }>()
     <div>
       <h3 class="text-xl font-semibold text-highlighted">{{ title }}</h3>
       <p class="mt-2 max-w-2xl leading-7 text-muted">{{ description }}</p>
+      <slot />
     </div>
   </article>
 </template>
