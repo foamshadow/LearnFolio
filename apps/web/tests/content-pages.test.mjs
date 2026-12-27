@@ -38,7 +38,7 @@ function render(t, files) {
     `import base from './base.config'
 export default defineNuxtConfig({
   ...base,
-  nitro: { prerender: { routes: ['/', '/timeline'], crawlLinks: false } }
+  nitro: { prerender: { routes: ['/', '/timeline', '/articles'], crawlLinks: false } }
 })`,
   )
   execFileSync(process.execPath, [join(web, 'node_modules/nuxt/bin/nuxt.mjs'), 'build'], {
@@ -65,7 +65,7 @@ test('首页按日期和同日 ID 倒序取三篇公开文章，时间线按日�
 articleId: ${id}
 title: 文章-${id}
 date: '2026-01-${day}'
-tags: [Git]
+tags: [${id === 'e' ? '草稿标签' : 'Git'}]
 description: 示例
 draft: ${id === 'e'}
 ---
@@ -79,11 +79,16 @@ summary: 示例`
   }
   const page = render(t, files)
   assert.deepEqual(page('').match(/文章-[a-e]/g), ['文章-b', '文章-a', '文章-c'])
+  const list = page('articles')
+  assert.deepEqual(list.match(/文章-[a-e]/g), ['文章-b', '文章-a', '文章-c', '文章-d'])
+  assert.doesNotMatch(list, /草稿标签/)
+  assert.match(list, /#Git/)
   assert.deepEqual(page('timeline').match(/事件-\d+/g), ['事件-12', '事件-11'])
 })
 
 test('两个集合都为空时提示暂无内容', (t) => {
   const page = render(t, {})
   assert.match(page(''), /还没有发布文章/)
+  assert.match(page('articles'), /还没有发布文章/)
   assert.match(page('timeline'), /还没有记录里程碑/)
 })
